@@ -151,6 +151,11 @@ internal sealed partial class HomePage : ContentPage
     }
     private async Task<bool> ToggleLocationAsync()
     {
+#if ANDROID
+        const string locationHelp = "En Ajustes de Android, permite que ConectaServicios use tu ubicación mientras la app esté abierta.";
+#else
+        const string locationHelp = "En Configuración de Windows, activa los servicios y permisos de ubicación.";
+#endif
         if (nearbyLocation is not null)
         {
             nearbyLocation = null;
@@ -161,14 +166,14 @@ internal sealed partial class HomePage : ContentPage
         try
         {
             var found=await Geolocation.Default.GetLocationAsync(new GeolocationRequest(GeolocationAccuracy.Best,TimeSpan.FromSeconds(12)));
-            if(found is null) throw new InvalidOperationException("No se pudo obtener la ubicación. Comprueba los permisos del dispositivo.");
+            if(found is null) throw new InvalidOperationException($"No se pudo obtener la ubicación. {locationHelp}");
             nearbyLocation=found;
             UpdateHeader();
             if(searching) await LoadSuggestionsAsync();
             return true;
         }
         catch(Exception ex) when(ex is FeatureNotSupportedException or FeatureNotEnabledException or PermissionException)
-        { throw new InvalidOperationException("Activa los servicios y permisos de ubicación del dispositivo para usar esta opción.", ex); }
+        { throw new InvalidOperationException(locationHelp, ex); }
     }
     private async void NearbyRadiusChanged(object sender,EventArgs e)
     { if(nearbyRadius.SelectedIndex>=0 && nearbyLocation is not null && searching) await LoadSuggestionsAsync(); }

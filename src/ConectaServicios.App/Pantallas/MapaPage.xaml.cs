@@ -31,7 +31,7 @@ internal sealed partial class MapaPage : ContentPage
     private async void RadiusChanged(object sender,EventArgs e)
     {
         if(radius.SelectedIndex<0) return;
-        if(userLocation is null) { locationStatus.Text=$"Radio: {radii[radius.SelectedIndex]} m. Activa tu ubicación para aplicarlo."; return; }
+        if(userLocation is null) { locationStatus.Text="Activa la ubicación desde el menú de tu cuenta para usar el filtro de distancia."; return; }
         locationStatus.Text=$"Buscando a {radii[radius.SelectedIndex]} m de ti · precisión estimada {Math.Round(userLocation.Accuracy ?? 0)} m";
         page=1; await LoadAsync();
     }
