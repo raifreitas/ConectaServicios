@@ -21,7 +21,13 @@
   <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
     <OutputType>Exe</OutputType>
     <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
+    <ConectaServiciosApiUrl Condition="'$(Configuration)' == 'Debug' And '$(ConectaServiciosApiUrl)' == ''">http://10.0.2.2:5143</ConectaServiciosApiUrl>
   </PropertyGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <AssemblyMetadata Include="ConectaServiciosApiUrl" Value="$(ConectaServiciosApiUrl)" />
+    <AndroidResource Include="Platforms/Android/Debug/network_security_config.xml"
+                     LogicalName="xml/network_security_config.xml" Condition="'$(Configuration)' == 'Debug'" />
+  </ItemGroup>
   <ItemGroup>
     <MauiIcon Include="Resources/AppIcon/appicon.svg" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.110" />

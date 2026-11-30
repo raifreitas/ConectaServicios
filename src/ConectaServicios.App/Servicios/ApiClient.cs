@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Reflection;
 using System.Text.Json;
 
 namespace ConectaServicios.Cliente;
@@ -48,7 +49,14 @@ public sealed partial class ApiClient
     internal const int ProductPageSize = 20;
 
     private readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(18) };
+#if ANDROID
+    private readonly string endpoint = typeof(ApiClient).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+        .FirstOrDefault(attribute => attribute.Key == "ConectaServiciosApiUrl")?.Value ?? "";
+    private const string InvalidEndpointMessage = "Configura una dirección HTTPS para la API en la compilación de Android.";
+#else
     private readonly string endpoint = Environment.GetEnvironmentVariable("CONECTASERVICIOS_API_URL") ?? "http://localhost:5143";
+    private const string InvalidEndpointMessage = "CONECTASERVICIOS_API_URL debe indicar una dirección HTTPS o HTTP local.";
+#endif
     private string? token;
     private DateTimeOffset expiry;
 
@@ -138,12 +146,26 @@ public sealed partial class ApiClient
     internal Task<ReceiptItem> IssueReceiptAsync(int paymentId, ReceiptRequest data) =>
         RequestAsync<ReceiptItem>(HttpMethod.Post, $"api/pagos/{paymentId}/comprobante", data, authenticated: true);
 
+    private static bool IsAllowedEndpoint(Uri address)
+    {
+        if (address.Scheme == Uri.UriSchemeHttps)
+            return true;
+
+#if ANDROID && DEBUG
+        return address.Scheme == Uri.UriSchemeHttp && address.Host == "10.0.2.2" && address.Port == 5143;
+#elif ANDROID
+        return false;
+#else
+        return address.Scheme == Uri.UriSchemeHttp && address.IsLoopback;
+#endif
+    }
+
     private async Task<T> RequestAsync<T>(HttpMethod method, string path, object? body = null,
         bool authenticated = false, CancellationToken ct = default)
     {
         if (!Uri.TryCreate(endpoint.TrimEnd('/') + "/", UriKind.Absolute, out var address) ||
-            (address.Scheme != Uri.UriSchemeHttps && !(address.Scheme == Uri.UriSchemeHttp && address.IsLoopback)))
-            throw new InvalidOperationException("CONECTASERVICIOS_API_URL debe indicar una dirección HTTPS o HTTP local.");
+            !IsAllowedEndpoint(address))
+            throw new InvalidOperationException(InvalidEndpointMessage);
         using var request = new HttpRequestMessage(method, new Uri(address, path));
         var requestToken = token;
         if (authenticated)

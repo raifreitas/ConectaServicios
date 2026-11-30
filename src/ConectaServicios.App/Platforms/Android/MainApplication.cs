@@ -3,7 +3,11 @@ using Android.Runtime;
 
 namespace ConectaServicios.Cliente;
 
+#if DEBUG
+[Application(NetworkSecurityConfig = "@xml/network_security_config")]
+#else
 [Application]
+#endif
 public sealed class MainApplication : MauiApplication
 {
     public MainApplication(nint handle, JniHandleOwnership ownership) : base(handle, ownership)
