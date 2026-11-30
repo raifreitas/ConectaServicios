@@ -23,12 +23,14 @@ public sealed class ClientApplication : Application
             BarBackgroundColor = Ui.Paper,
             BarTextColor = Ui.Ink
         };
-        return new Window(navigation)
-        {
-            Title = "ConectaServicios",
-            Width = 430,
-            Height = Math.Clamp(DeviceDisplay.Current.MainDisplayInfo.Height / DeviceDisplay.Current.MainDisplayInfo.Density - 100, 530, 800),
-            MinimumWidth = 360, MinimumHeight = 530
-        };
+        var window = new Window(navigation) { Title = "ConectaServicios" };
+#if WINDOWS
+        var display = DeviceDisplay.Current.MainDisplayInfo;
+        window.Width = 430;
+        window.Height = Math.Clamp(display.Height / display.Density - 100, 530, 800);
+        window.MinimumWidth = 360;
+        window.MinimumHeight = 530;
+#endif
+        return window;
     }
 }
