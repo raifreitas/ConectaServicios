@@ -11,6 +11,7 @@ internal sealed partial class ProductDetailPage : ContentPage
     {
         InitializeComponent(); this.api = api; this.product = product; this.cart=cart; this.onOrdered = onOrdered;
         name.Text = product.Nombre; price.Text = Ui.Price(product.Precio);
+        productPhoto.Source = ImageSource.FromUri(new Uri(api.ImageUrl("productos", product.ProductoId)));
         availability.Text = product.ControlaStock ? product.StockDisponible switch
         { > 1 => $"{product.StockDisponible} unidades disponibles", 1 => "1 unidad disponible", _ => "Agotado" } : "Disponible";
         availability.TextColor = product.MaximumOrderQuantity > 0 ? Ui.Success : Ui.Muted;

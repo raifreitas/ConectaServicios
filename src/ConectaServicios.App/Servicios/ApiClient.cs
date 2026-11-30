@@ -53,6 +53,20 @@ public sealed partial class ApiClient
     private DateTimeOffset expiry;
 
     public bool SignedIn => token != null && DateTimeOffset.UtcNow < expiry;
+    internal string ImageUrl(string kind, int id) => $"{endpoint.TrimEnd('/')}/api/imagenes/{kind}/{id}";
+
+    internal async Task UploadImageAsync(string kind, int id, FileResult file)
+    {
+        if (!SignedIn) throw new InvalidOperationException("Inicia sesión para subir imágenes.");
+        await using var stream = await file.OpenReadAsync();
+        using var form = new MultipartFormDataContent();
+        using var content = new StreamContent(stream);
+        form.Add(content, "archivo", file.FileName);
+        using var request = new HttpRequestMessage(HttpMethod.Put, ImageUrl(kind, id)) { Content = form };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var response = await http.SendAsync(request);
+        if (!response.IsSuccessStatusCode) throw new InvalidOperationException(await response.Content.ReadAsStringAsync());
+    }
     internal int SessionVersion { get; private set; }
 
     public void SignOut()

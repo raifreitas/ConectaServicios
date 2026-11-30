@@ -5,15 +5,19 @@ namespace ConectaServicios.Cliente;
 
 internal static class Ui
 {
-    internal static readonly Color Ink = Color.FromArgb("#173042");
-    internal static readonly Color Teal = Color.FromArgb("#175A7A");
-    internal static readonly Color Muted = Color.FromArgb("#526777");
-    internal static readonly Color Paper = Color.FromArgb("#F6F8FA");
-    internal static readonly Color Mint = Color.FromArgb("#E8F2F7");
-    internal static readonly Color Line = Color.FromArgb("#D5E1E8");
-    internal static readonly Color Error = Color.FromArgb("#943B28");
-    internal static readonly Color Success = Color.FromArgb("#18794E");
-    internal static readonly Color Pending = Color.FromArgb("#9A6700");
+    private static bool Dark => Application.Current?.RequestedTheme == AppTheme.Dark;
+    private static Color Theme(string light, string dark) => Color.FromArgb(Dark ? dark : light);
+    internal static Color Ink => Theme("#352620", "#FFF8F1");
+    internal static Color Teal => Theme("#C5482D", "#FFB29B");
+    internal static Color Muted => Theme("#70584B", "#D9C5BA");
+    internal static Color Paper => Theme("#FFF8F1", "#1B1716");
+    internal static Color Surface => Theme("#FFFFFF", "#2A2423");
+    internal static Color OnPrimary => Theme("#FFFFFF", "#2A1C1A");
+    internal static Color Mint => Theme("#FFE4D4", "#3C2925");
+    internal static Color Line => Theme("#EAD7C8", "#66514B");
+    internal static Color Error => Theme("#B42332", "#FF8F97");
+    internal static Color Success => Theme("#176B42", "#71D6A0");
+    internal static Color Pending => Theme("#8A5700", "#F2C66D");
 
     private static readonly CultureInfo Spanish = CultureInfo.GetCultureInfo("es-PE");
     private static readonly TimeZoneInfo Lima = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time");
@@ -47,15 +51,15 @@ internal static class Ui
     {
         Text = value, FontSize = 15, FontAttributes = FontAttributes.Bold,
         CornerRadius = 9, Padding = new Thickness(17, 8), MinimumHeightRequest = 44,
-        BackgroundColor = primary ? Teal : Colors.White,
-        TextColor = primary ? Colors.White : Teal,
+        BackgroundColor = primary ? Teal : Surface,
+        TextColor = primary ? OnPrimary : Teal,
         BorderColor = primary ? Teal : Line, BorderWidth = 1
     };
 
     internal static Border Card(View content) => new()
     {
         Stroke = Line, StrokeThickness = 1, StrokeShape = new RoundRectangle { CornerRadius = 12 },
-        BackgroundColor = Colors.White, Padding = new Thickness(19, 15), Content = content
+        BackgroundColor = Surface, Padding = new Thickness(19, 15), Content = content
     };
 
     internal static Label Status() => new() { FontSize = 15, TextColor = Muted, IsVisible = false };
@@ -70,7 +74,7 @@ internal static class Ui
     internal static Entry Field(string label, bool secret = false, Keyboard? keyboard = null)
     {
         var entry = new Entry { IsPassword = secret, Keyboard = keyboard ?? Keyboard.Default, MinimumHeightRequest = 44, TextColor = Ink,
-            BackgroundColor = Colors.White, ClearButtonVisibility = secret ? ClearButtonVisibility.Never : ClearButtonVisibility.WhileEditing };
+            BackgroundColor = Surface, ClearButtonVisibility = secret ? ClearButtonVisibility.Never : ClearButtonVisibility.WhileEditing };
         SemanticProperties.SetDescription(entry, label);
         return entry;
     }

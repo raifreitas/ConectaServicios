@@ -17,11 +17,27 @@ public sealed class ClientApplication : Application
     public ClientApplication(ApiClient api) { this.api = api; Resources.MergedDictionaries.Add(new AppStyles()); }
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        UserAppTheme = AppTheme.Light;
+        UserAppTheme = Preferences.Default.Get("ConectaServicios.Tema", "Sistema") switch
+        {
+            "Claro" => AppTheme.Light,
+            "Oscuro" => AppTheme.Dark,
+            _ => AppTheme.Unspecified
+        };
         var navigation = new NavigationPage(new WelcomePage(api))
         {
             BarBackgroundColor = Ui.Paper,
             BarTextColor = Ui.Ink
+        };
+        navigation.Pushed += (_, args) => AddBackNavigation(args.Page);
+        RequestedThemeChanged += (_, _) =>
+        {
+            navigation.BarBackgroundColor = Ui.Paper;
+            navigation.BarTextColor = Ui.Ink;
+            foreach (var page in navigation.Navigation.NavigationStack)
+            {
+                if (page is HomePage home) home.RefreshTheme();
+                if (page is PanelPrestadorPage panel) panel.RefreshTheme();
+            }
         };
         return new Window(navigation)
         {
@@ -30,5 +46,34 @@ public sealed class ClientApplication : Application
             Height = Math.Clamp(DeviceDisplay.Current.MainDisplayInfo.Height / DeviceDisplay.Current.MainDisplayInfo.Density - 100, 530, 800),
             MinimumWidth = 360, MinimumHeight = 530
         };
+    }
+
+    private static void AddBackNavigation(Page page)
+    {
+        if (page is not ContentPage content || page is HomePage or WelcomePage or PagoPage or ConfirmarPedidoPage or EmitirComprobantePage or FormPage)
+            return;
+        var original = content.Content;
+        if (original is null) return;
+        content.Content = null;
+        var back = new Button
+        {
+            Text = "←", BackgroundColor = Colors.Transparent, TextColor = Ui.Teal,
+            FontSize = 25, Padding = new Thickness(12, 4), HorizontalOptions = LayoutOptions.Start
+        };
+        SemanticProperties.SetDescription(back, "Volver a la pantalla anterior");
+        back.Clicked += async (_, _) =>
+        {
+            if (back.IsEnabled && page.Navigation.NavigationStack.Count > 1)
+            {
+                back.IsEnabled = false;
+                try { await page.Navigation.PopAsync(); }
+                finally { back.IsEnabled = true; }
+            }
+        };
+        var layout = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) } };
+        layout.Add(back);
+        layout.Add(original, 0, 1);
+        content.Content = layout;
+        NavigationPage.SetHasNavigationBar(page, false);
     }
 }

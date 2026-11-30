@@ -94,5 +94,6 @@ app.MapCatalogoProductos();
 app.MapPedidos();
 app.MapPagos();
 app.MapComprobantes();
+app.MapImagenes();
 app.MapSalud();
 app.Run();

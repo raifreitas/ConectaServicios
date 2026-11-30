@@ -4,8 +4,8 @@
    <Label Text="Ubicaciones del catálogo" Style="{StaticResource Heading}"/>
    <Label x:Name="explanation"/>
    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6"><Entry x:Name="query" MaxLength="150" Placeholder="Buscar servicio, producto o negocio" ReturnType="Search"/><Button Grid.Column="1" Text="Buscar" Clicked="SearchClicked"/></Grid>
-   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><Button x:Name="locate" Text="Usar mi ubicación" Clicked="LocateClicked" Style="{StaticResource Secondary}"/><Picker x:Name="radius" Grid.Column="1" Title="Radio" WidthRequest="105" SelectedIndexChanged="RadiusChanged"><Picker.Items><x:String>10 m</x:String><x:String>30 m</x:String><x:String>50 m</x:String><x:String>100 m</x:String></Picker.Items></Picker></Grid>
-   <Label x:Name="locationStatus" Text="Activa tu ubicación para buscar cerca de ti." FontSize="12"/>
+   <Picker x:Name="radius" Title="Radio de búsqueda" WidthRequest="105" HorizontalOptions="End" SelectedIndexChanged="RadiusChanged"><Picker.Items><x:String>10 m</x:String><x:String>30 m</x:String><x:String>50 m</x:String><x:String>100 m</x:String></Picker.Items></Picker>
+   <Label x:Name="locationStatus" Text="La ubicación se activa desde las opciones de cuenta." FontSize="12"/>
    <Picker x:Name="selection" Title="Selecciona un resultado" ItemDisplayBinding="{Binding Display}" SelectedIndexChanged="SelectionChanged"/>
   </VerticalStackLayout>
   <Label x:Name="status" Grid.Row="1"/>

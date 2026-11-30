@@ -1,8 +1,8 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="ConectaServicios.Cliente.RecordCard" Margin="0,0,0,10">
  <Border><VerticalStackLayout Spacing="6">
-  <Label Text="{Binding Eyebrow}" TextColor="{StaticResource Teal}" FontAttributes="Bold"/>
+  <Label Text="{Binding Eyebrow}" TextColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}" FontAttributes="Bold"/>
   <Label Text="{Binding Title}" FontSize="21" FontAttributes="Bold"/>
-  <Label Text="{Binding Detail}"/><Label Text="{Binding Footnote}" TextColor="{StaticResource Muted}"/>
+  <Label Text="{Binding Detail}"/><Label Text="{Binding Footnote}" TextColor="{AppThemeBinding Light=#70584B, Dark=#D9C5BA}"/>
   <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Actions}"><BindableLayout.ItemTemplate><DataTemplate>
     <Button Text="{Binding Text}" Command="{Binding Command}" Margin="0,4,8,0" SemanticProperties.Description="{Binding Description}"/>
   </DataTemplate></BindableLayout.ItemTemplate></FlexLayout>

@@ -1,5 +1,5 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.ComprobantePage" x:ClassModifier="internal" Title="Comprobante" >
-<Grid RowDefinitions="Auto,*"><VerticalStackLayout Padding="22,12" BackgroundColor="{StaticResource Teal}"><Label x:Name="banner" Text="SIMULACIÓN LOCAL — SIN VALIDEZ TRIBUTARIA" TextColor="White" FontAttributes="Bold"/></VerticalStackLayout>
+<Grid RowDefinitions="Auto,*"><VerticalStackLayout Padding="22,12" BackgroundColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}"><Label x:Name="banner" Text="SIMULACIÓN LOCAL — SIN VALIDEZ TRIBUTARIA" TextColor="{AppThemeBinding Light=White, Dark=#2A1C1A}" FontAttributes="Bold"/></VerticalStackLayout>
  <ScrollView Grid.Row="1"><VerticalStackLayout Padding="22,16" Spacing="12" MaximumWidthRequest="650">
   <Border><VerticalStackLayout Spacing="5"><Label x:Name="originLabel" FontSize="20"/><Label x:Name="paymentLabel"/></VerticalStackLayout></Border>
   <Label x:Name="status" IsVisible="False"/>

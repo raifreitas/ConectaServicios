@@ -1,6 +1,6 @@
 # ConectaServicios
 
-La base principal actual es `ConectaServicios_Demo` en `.\SQLEXPRESS`. El nombre refleja su origen y ahora se utiliza como base de trabajo del proyecto. La revisión de requisitos y normalización está en [docs/Revisiones/Revision-base-datos.md](docs/Revisiones/Revision-base-datos.md).
+La base principal actual es `ConectaServicios_Demo` en `localhost`. El nombre refleja su origen y ahora se utiliza como base de trabajo del proyecto. La revisión de requisitos y normalización está en [docs/Revisiones/Revision-base-datos.md](docs/Revisiones/Revision-base-datos.md).
 
 Aplicación de reservas para Iquitos. El cliente de escritorio en .NET MAUI consulta una API ASP.NET Core. Puede buscar servicios, ver precios en soles y turnos libres/ocupados en hora de Perú, crear su cuenta, solicitar un turno y consultar el estado en **Mis reservas**. La API conserva el precio acordado y registra las operaciones en UTC.
 
@@ -46,12 +46,12 @@ dotnet run --project .\src\ConectaServicios.Api --launch-profile http --no-build
 En una segunda terminal, desde la misma carpeta, abre la aplicación.
 
 ```powershell
-dotnet run --project .\src\ConectaServicios.App --no-build
+dotnet run --project .\src\ConectaServicios.App
 ```
 
 En la bienvenida puedes ingresar, crear una cuenta o elegir **Explorar catálogo** sin sesión. Selecciona un servicio y un turno. Después de reservar, abre **Mis reservas** para consultar el estado inicial `PENDIENTE`. La actualización de disponibilidad permite ver qué turnos siguen libres.
 
-La demo usa `.\SQLEXPRESS`, la base `ConectaServicios_Demo` y la API en `http://localhost:5143`. El script identifica la base de demo que él mismo crea, admite nuevas ejecuciones y repone turnos para fechas futuras. Si eliges otra instancia o nombre de demo, usa los parámetros `-Servidor` y `-Nombre` y configura `ConnectionStrings__ConectaServicios` en la terminal de la API. Para apuntar el cliente a otro servidor, define `CONECTASERVICIOS_API_URL` antes de iniciarlo. Usa HTTPS al salir del equipo local.
+La demo usa `localhost`, la base `ConectaServicios_Demo` y la API en `http://localhost:5143`. El script identifica la base de demo que él mismo crea, admite nuevas ejecuciones y repone turnos para fechas futuras. Si eliges otra instancia o nombre de demo, usa los parámetros `-Servidor` y `-Nombre` y configura `ConnectionStrings__ConectaServicios` en la terminal de la API. Para apuntar el cliente a otro servidor, define `CONECTASERVICIOS_API_URL` antes de iniciarlo. Usa HTTPS al salir del equipo local.
 
 ## Actualizar una base existente
 
@@ -80,7 +80,7 @@ La prueba usa una base temporal para comprobar la consulta de ubigeos, la propie
 Las bases de prueba nuevas usan el nivel de compatibilidad 160 de SQL Server 2022. Para comprobar directamente las reglas del modelo en la demo, puedes ejecutar las pruebas SQL, que revierten sus datos al terminar.
 
 ```powershell
-sqlcmd -S '.\SQLEXPRESS' -E -C -b -I -f 65001 -d ConectaServicios_Demo -i '.\database\pruebas_integridad.sql'
+sqlcmd -S 'localhost' -E -C -b -I -f 65001 -d ConectaServicios_Demo -i '.\database\pruebas_integridad.sql'
 ```
 
 ## Contrato de la API
@@ -118,7 +118,7 @@ En desarrollo puedes consultar el [documento OpenAPI local](http://localhost:514
 
 MAUI cubre atención en local, agenda libre/ocupada y consultas del cliente. La API implementa administración de agenda, domicilio, valoraciones, productos con stock, pagos y comprobantes simulados; estas funciones se prueban desde Swagger. Las pasarelas y la emisión tributaria reales no forman parte de la simulación autorizada.
 
-Para verificar la administración de servicios y categorías en una base temporal, ejecuta `.\scripts\Probar-Servicios.ps1`. Usa por defecto la instancia .\SQLEXPRESS. El script compila la API, crea y elimina una base efímera y comprueba permisos, validaciones y catálogo paginado. Incluye dos pruebas de protección de reservas domiciliarias y dos de precios fuera de rango, para un total de 18 grupos.
+Para verificar la administración de servicios y categorías en una base temporal, ejecuta `.\scripts\Probar-Servicios.ps1`. Usa por defecto la instancia localhost. El script compila la API, crea y elimina una base efímera y comprueba permisos, validaciones y catálogo paginado. Incluye dos pruebas de protección de reservas domiciliarias y dos de precios fuera de rango, para un total de 18 grupos.
 
 Los sprints 1, 2 y 3 están integrados. La protección del domicilio considera comprometidas las reservas cuyo estado tiene EsFinal=0. Los servicios admiten precios de 0.01 a 99999999.99 y los filtros de 0 a 99999999.99, con hasta dos decimales. El seguimiento y la evidencia se encuentran en docs/Sprints-API.md.
 

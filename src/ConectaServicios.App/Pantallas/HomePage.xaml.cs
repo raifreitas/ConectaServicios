@@ -29,6 +29,7 @@ internal sealed partial class HomePage : ContentPage
     private bool openingAccountSheet;
     private bool searching;
     private bool changingQuery;
+    private bool closingSearch;
     private CancellationTokenSource? suggestionRequest;
     private Location? nearbyLocation;
     private readonly int[] nearbyRadii=[10,30,50,100];
@@ -73,7 +74,7 @@ internal sealed partial class HomePage : ContentPage
         find.Clicked += async (_, _) => await SearchAsync();
         refresh.Clicked += async (_, _) => await ReloadAsync();
         query.Completed += async (_, _) => await SearchAsync();
-        query.Focused += (_, _) => { if (section is not (MainSection.Activity or MainSection.Account)) { searching = true; UpdateHeader(); _ = LoadSuggestionsAsync(); } };
+        query.Focused += (_, _) => { if (closingSearch) return; if (section is MainSection.Activity or MainSection.Account) { section = MainSection.Home; activeView = lastCatalog; } searching = true; UpdateHeader(); _ = LoadSuggestionsAsync(); };
         query.TextChanged += (_, _) => { if (!changingQuery && searching) _ = LoadSuggestionsAsync(); };
         previousPage.Clicked += async (_, _) => await MovePageAsync(-1);
         nextPage.Clicked += async (_, _) => await MovePageAsync(1);
@@ -147,20 +148,26 @@ internal sealed partial class HomePage : ContentPage
         }
         await ReloadAsync();
     }
-    private async void NearbyClicked(object sender,EventArgs e)
+    private async Task<bool> ToggleLocationAsync()
     {
-        nearby.IsEnabled=false;
-        nearby.Text="Obteniendo ubicación…";
+        if (nearbyLocation is not null)
+        {
+            nearbyLocation = null;
+            UpdateHeader();
+            if(searching) await LoadSuggestionsAsync();
+            return false;
+        }
         try
         {
             var found=await Geolocation.Default.GetLocationAsync(new GeolocationRequest(GeolocationAccuracy.Best,TimeSpan.FromSeconds(12)));
-            if(found is null) { nearby.Text="Ubicación no disponible"; return; }
+            if(found is null) throw new InvalidOperationException("No se pudo obtener la ubicación. Comprueba los permisos del dispositivo.");
             nearbyLocation=found;
-            nearby.Text=$"⌖  Cerca de mí · ±{Math.Round(found.Accuracy ?? 0)} m";
+            UpdateHeader();
             if(searching) await LoadSuggestionsAsync();
+            return true;
         }
-        catch(Exception) { nearby.Text="Activar ubicación"; Ui.Announce(status,"Activa el permiso de ubicación de Windows para buscar cerca de ti.",true); }
-        finally { nearby.IsEnabled=true; }
+        catch(Exception ex) when(ex is FeatureNotSupportedException or FeatureNotEnabledException or PermissionException)
+        { throw new InvalidOperationException("Activa los servicios y permisos de ubicación del dispositivo para usar esta opción.", ex); }
     }
     private async void NearbyRadiusChanged(object sender,EventArgs e)
     { if(nearbyRadius.SelectedIndex>=0 && nearbyLocation is not null && searching) await LoadSuggestionsAsync(); }
@@ -245,10 +252,17 @@ internal sealed partial class HomePage : ContentPage
         query.Placeholder = viewingProducts ? "Buscar productos" : "Buscar servicios o negocios";
         SemanticProperties.SetDescription(query, viewingProducts ? "Buscar productos" : "Buscar servicios");
         refresh.IsVisible = personal;
-        catalogTabs.IsVisible = !personal && !account;
+        catalogTabs.IsVisible = !personal && !account && !searching;
         activityTabs.IsVisible = personal;
         accountContent.IsVisible = account;
         searchPanel.IsVisible=searching && !personal && !account;
+        radiusHint.IsVisible = nearbyLocation is not null;
+        nearbyRadius.IsVisible = nearbyLocation is not null;
+        searchBack.IsVisible = searchPanel.IsVisible;
+        avatar.IsVisible = !searchPanel.IsVisible;
+        activityShortcut.IsVisible = !searchPanel.IsVisible;
+        bottomNavigation.IsVisible = !searchPanel.IsVisible;
+        pageHeading.IsVisible = !searchPanel.IsVisible;
         list.IsVisible = !account && !searchPanel.IsVisible;
         title.IsVisible=!searchPanel.IsVisible;
         if(searchPanel.IsVisible) status.IsVisible=false;
@@ -263,16 +277,26 @@ internal sealed partial class HomePage : ContentPage
         SetSelected(bookings, activeView == HomeView.Bookings);
         SetSelected(orders, activeView == HomeView.Orders);
     }
+    internal void RefreshTheme() => UpdateHeader();
 
     private static void SetSelected(Button button, bool selected)
     {
-        button.BackgroundColor = selected ? Ui.Teal : Colors.White;
-        button.TextColor = selected ? Colors.White : Ui.Teal;
+        button.BackgroundColor = selected ? Ui.Teal : Ui.Surface;
+        button.TextColor = selected ? Ui.OnPrimary : Ui.Teal;
     }
 
     private async void HomeClicked(object sender, EventArgs e)
     {
         searching=false; section = MainSection.Home; activeView = HomeView.Services; await ReloadAsync();
+    }
+    private async void SearchBackClicked(object sender, EventArgs e)
+    {
+        closingSearch = true;
+        searching = false;
+        suggestionRequest?.Cancel();
+        query.Unfocus();
+        try { await ReloadAsync(); }
+        finally { closingSearch = false; }
     }
     private async void CartClicked(object sender, EventArgs e) => await Navigation.PushAsync(new CartPage(api,cart,async () => { section=MainSection.Activity; activeView=HomeView.Orders; await ReloadAsync(); }));
     private async void ActivityClicked(object sender, EventArgs e) => await ShowPersonalAsync(HomeView.Bookings);
@@ -285,7 +309,7 @@ internal sealed partial class HomePage : ContentPage
     {
         if (openingAccountSheet) return;
         openingAccountSheet = true;
-        try { await Navigation.PushModalAsync(new AccountOptionsPage(api, Navigation, LoginAsync, async () => { searching=false; section=MainSection.Account; await ReloadAsync(); })); }
+        try { await Navigation.PushModalAsync(new AccountOptionsPage(api, Navigation, LoginAsync, async () => { searching=false; section=MainSection.Account; await ReloadAsync(); }, ToggleLocationAsync, nearbyLocation is not null)); }
         finally { openingAccountSheet = false; }
     }
     private void UpdateNavigation()
@@ -302,7 +326,7 @@ internal sealed partial class HomePage : ContentPage
             labels[i].TextColor = selected ? Ui.Teal : Ui.Muted;
             labels[i].FontAttributes = selected ? FontAttributes.Bold : FontAttributes.None;
             icons[i].Stroke = selected ? Ui.Teal : Ui.Muted;
-            backgrounds[i].BackgroundColor = selected ? Color.FromArgb("#E8F2F7") : Colors.White;
+            backgrounds[i].BackgroundColor = selected ? Ui.Mint : Ui.Surface;
         }
     }
 
@@ -395,11 +419,11 @@ internal sealed partial class HomePage : ContentPage
             if (navigating) return; navigating = true;
             try { await Navigation.PushAsync(new ServicePage(api, item, () => SelectView(HomeView.Bookings))); }
             finally { navigating = false; }
-        }, $"Ver horarios de {item.Nombre}"));
+        }, $"Ver horarios de {item.Nombre}")) { ImageUrl = api.ImageUrl("servicios",item.ServicioId) };
 
     private CatalogCardData ProductView(ProductItem item) => new("Producto", "◇", "Producto",
         item.Nombre, item.Descripcion ?? "Producto del catálogo", Ui.Price(item.Precio), ProductAvailability(item),
-        new CardAction("Ver producto", () => ShowProductAsync(item), $"Ver producto {item.Nombre}"));
+        new CardAction("Ver producto", () => ShowProductAsync(item), $"Ver producto {item.Nombre}")) { ImageUrl = api.ImageUrl("productos",item.ProductoId) };
 
     private static string ProductAvailability(ProductItem item) => !item.ControlaStock ? "Disponible" : item.StockDisponible switch
     {

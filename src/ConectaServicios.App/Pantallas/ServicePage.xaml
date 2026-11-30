@@ -1,6 +1,6 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.ServicePage" x:ClassModifier="internal" Title="Horarios" >
 <Grid Padding="22,15,22,8" RowDefinitions="Auto,*" RowSpacing="12">
- <VerticalStackLayout Spacing="10"><Label x:Name="category" TextColor="{StaticResource Teal}"/><Label x:Name="serviceName" Style="{StaticResource Heading}"/><Label x:Name="business"/><Label x:Name="price" FontSize="18"/>
+ <VerticalStackLayout Spacing="10"><Label x:Name="category" TextColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}"/><Label x:Name="serviceName" Style="{StaticResource Heading}"/><Label x:Name="business"/><Label x:Name="price" FontSize="18"/>
  <Label Text="Agenda del servicio · Hora de Perú" FontSize="21"/><FlexLayout Wrap="Wrap"><Button x:Name="register" Text="Crear cuenta" Margin="0,0,8,4"/><Button x:Name="reload" Text="Actualizar" Style="{StaticResource Secondary}"/></FlexLayout><Label x:Name="status" IsVisible="False"/></VerticalStackLayout>
  <CollectionView x:Name="list" Grid.Row="1" SelectionMode="None" ItemTemplate="{StaticResource RecordTemplate}"/>
 </Grid>

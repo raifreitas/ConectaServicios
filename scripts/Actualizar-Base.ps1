@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string] $Servidor = '.\SQLEXPRESS',
+    [string] $Servidor = 'localhost',
     [ValidatePattern('^[A-Za-z][A-Za-z0-9_]{0,100}$')]
     [string] $Nombre = 'ConectaServicios_Demo'
 )
@@ -17,6 +17,7 @@ SELECT CASE
            AND is_disabled=0 AND is_not_trusted=0) THEN '007'
     WHEN NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'ConectaServicios.Empleados.v1') THEN '008'
     WHEN COL_LENGTH('dbo.ReservaProducto','ModalidadEntrega') IS NULL THEN '009'
+    WHEN OBJECT_ID(N'dbo.Imagen',N'U') IS NULL THEN '010'
     ELSE '' END;
 '@
 $pendiente=& $sqlcmd @options -d $Nombre -h -1 -W -Q $consultaPendiente
@@ -37,7 +38,7 @@ SELECT @archivo AS Respaldo;
     if ($LASTEXITCODE -ne 0) { throw 'Falló el respaldo o su verificación; no se aplica la migración.' }
 }
 $databaseFolder=Join-Path (Split-Path $PSScriptRoot -Parent) 'database'
-foreach ($migration in @('005_ciclo_completo.sql','007_cuenta_hash_no_vacio.sql','008_empleados_negocio.sql','009_entrega_productos.sql')) {
+foreach ($migration in @('005_ciclo_completo.sql','007_cuenta_hash_no_vacio.sql','008_empleados_negocio.sql','009_entrega_productos.sql','010_imagenes.sql')) {
     & $sqlcmd @options -d $Nombre -i (Join-Path $databaseFolder $migration)
     if ($LASTEXITCODE -ne 0) { throw "Falló $migration. Revise el mensaje de SQL Server." }
 }
@@ -48,6 +49,8 @@ IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'Co
    OR OBJECT_ID(N'dbo.EmpleadoNegocio',N'U') IS NULL
    OR OBJECT_ID(N'dbo.HistorialEmpleadoNegocio',N'U') IS NULL
     THROW 51005,N'El esquema de empleados no quedó aplicado.',1;
+IF OBJECT_ID(N'dbo.Imagen',N'U') IS NULL
+    THROW 51005,N'La tabla de imágenes no quedó aplicada.',1;
 SELECT name,CONVERT(int,value) AS Aplicada FROM sys.extended_properties
 WHERE class=0 AND name IN (N'ConectaServicios.Ciclo.v1',N'ConectaServicios.Empleados.v1');
 SELECT name,is_disabled,is_not_trusted FROM sys.check_constraints

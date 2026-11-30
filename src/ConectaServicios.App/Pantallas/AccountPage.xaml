@@ -1,7 +1,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.AccountPage" x:ClassModifier="internal" Title="Mi cuenta" >
 <ScrollView><VerticalStackLayout Padding="24,28" Spacing="14" MaximumWidthRequest="520">
- <Image Source="conecta_logo.svg" WidthRequest="72" HeightRequest="72" HorizontalOptions="Start" SemanticProperties.Description="Logo de ConectaServicios"/>
- <Label Text="ConectaServicios" TextColor="{StaticResource Teal}"/><Label x:Name="title" Style="{StaticResource Heading}"/>
+ <Image Source="conecta_logo.png" WidthRequest="72" HeightRequest="72" HorizontalOptions="Start" SemanticProperties.Description="Logo de ConectaServicios"/>
+ <Label Text="ConectaServicios" TextColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}"/><Label x:Name="title" Style="{StaticResource Heading}"/>
  <VerticalStackLayout x:Name="registration" Spacing="11">
   <Label Text="Nombres"/><Entry x:Name="names" MaxLength="100" SemanticProperties.Description="Nombres"/>
   <Label Text="Apellido paterno"/><Entry x:Name="surname" MaxLength="60" SemanticProperties.Description="Apellido paterno"/>

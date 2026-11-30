@@ -50,6 +50,7 @@ internal sealed partial class PanelPrestadorPage : ContentPage
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
     }
 
+    internal void RefreshTheme() => Render();
     private void Render()
     {
         rendering = true;
@@ -69,8 +70,8 @@ internal sealed partial class PanelPrestadorPage : ContentPage
         {
             button.IsVisible = selected?.CanOpen(section) == true;
             button.IsEnabled = ready;
-            button.BackgroundColor = viewModel.Section == section ? Ui.Teal : Colors.White;
-            button.TextColor = viewModel.Section == section ? Colors.White : Ui.Teal;
+            button.BackgroundColor = viewModel.Section == section ? Ui.Teal : Ui.Surface;
+            button.TextColor = viewModel.Section == section ? Ui.OnPrimary : Ui.Teal;
         }
     }
 
