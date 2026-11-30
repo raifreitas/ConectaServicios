@@ -1,0 +1,13 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.EmitirComprobantePage" x:ClassModifier="internal" Title="Emitir comprobante" NavigationPage.HasBackButton="False">
+<Grid RowDefinitions="Auto,*">
+ <VerticalStackLayout Padding="20,10" BackgroundColor="{StaticResource Teal}"><Label Text="SIMULACIÓN LOCAL — SIN VALIDEZ TRIBUTARIA" TextColor="White" FontAttributes="Bold"/></VerticalStackLayout>
+ <ScrollView Grid.Row="1"><VerticalStackLayout Padding="20,14" Spacing="9" MaximumWidthRequest="570">
+  <Label x:Name="originTitle" FontSize="20"/><Label x:Name="amount" FontSize="19"/>
+  <Label Text="Tipo de comprobante"/><Picker x:Name="receiptType" Title="Tipo de comprobante"/>
+  <Label Text="Serie"/><Entry x:Name="series" Text="B001"/>
+  <Label Text="Tipo de documento del receptor"/><Picker x:Name="documentType" Title="Documento del receptor"/>
+  <Label Text="Número de documento"/><Entry x:Name="number"/>
+  <Label Text="Nombre del receptor"/><Entry x:Name="name"/>
+  <Label x:Name="hint"/><Label x:Name="status" IsVisible="False"/><Button x:Name="submit" Text="Emitir comprobante"/><Button x:Name="back" Text="Volver" Style="{StaticResource Secondary}"/>
+ </VerticalStackLayout></ScrollView></Grid>
+</ContentPage>

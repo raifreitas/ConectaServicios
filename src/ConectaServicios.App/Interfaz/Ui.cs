@@ -5,13 +5,15 @@ namespace ConectaServicios.Cliente;
 
 internal static class Ui
 {
-    internal static readonly Color Ink = Color.FromArgb("#183A39");
-    internal static readonly Color Teal = Color.FromArgb("#09645E");
-    internal static readonly Color Muted = Color.FromArgb("#476563");
-    internal static readonly Color Paper = Color.FromArgb("#F5F7F4");
-    internal static readonly Color Mint = Color.FromArgb("#E0F0E8");
-    internal static readonly Color Line = Color.FromArgb("#CFDED6");
+    internal static readonly Color Ink = Color.FromArgb("#173042");
+    internal static readonly Color Teal = Color.FromArgb("#175A7A");
+    internal static readonly Color Muted = Color.FromArgb("#526777");
+    internal static readonly Color Paper = Color.FromArgb("#F6F8FA");
+    internal static readonly Color Mint = Color.FromArgb("#E8F2F7");
+    internal static readonly Color Line = Color.FromArgb("#D5E1E8");
     internal static readonly Color Error = Color.FromArgb("#943B28");
+    internal static readonly Color Success = Color.FromArgb("#18794E");
+    internal static readonly Color Pending = Color.FromArgb("#9A6700");
 
     private static readonly CultureInfo Spanish = CultureInfo.GetCultureInfo("es-PE");
     private static readonly TimeZoneInfo Lima = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time");

@@ -1,0 +1,9 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.ComprobantePage" x:ClassModifier="internal" Title="Comprobante" >
+<Grid RowDefinitions="Auto,*"><VerticalStackLayout Padding="22,12" BackgroundColor="{StaticResource Teal}"><Label x:Name="banner" Text="SIMULACIÓN LOCAL — SIN VALIDEZ TRIBUTARIA" TextColor="White" FontAttributes="Bold"/></VerticalStackLayout>
+ <ScrollView Grid.Row="1"><VerticalStackLayout Padding="22,16" Spacing="12" MaximumWidthRequest="650">
+  <Border><VerticalStackLayout Spacing="5"><Label x:Name="originLabel" FontSize="20"/><Label x:Name="paymentLabel"/></VerticalStackLayout></Border>
+  <Label x:Name="status" IsVisible="False"/>
+  <Border x:Name="documentCard" IsVisible="False"><VerticalStackLayout Spacing="10"><Label x:Name="documentTitle" FontSize="23"/><Label x:Name="documentDate"/><Label Text="Emisor" FontAttributes="Bold"/><Label x:Name="issuer"/><Label Text="Receptor" FontAttributes="Bold"/><Label x:Name="recipient"/></VerticalStackLayout></Border>
+  <Button x:Name="refresh" Text="Actualizar" Style="{StaticResource Secondary}"/><Button x:Name="back" Text="Volver" Style="{StaticResource Secondary}"/>
+ </VerticalStackLayout></ScrollView></Grid>
+</ContentPage>

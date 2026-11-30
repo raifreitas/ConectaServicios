@@ -1,0 +1,17 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="ConectaServicios.Cliente.FormPage" x:ClassModifier="internal" NavigationPage.HasBackButton="False">
+ <ScrollView><VerticalStackLayout Padding="22,16" Spacing="14" MaximumWidthRequest="650">
+  <Label Text="{Binding Title}" Style="{StaticResource Heading}"/><Label Text="{Binding Description}"/>
+  <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Fields}" IsEnabled="{Binding CanSave}"><BindableLayout.ItemTemplate><DataTemplate>
+   <VerticalStackLayout Spacing="3"><Label Text="{Binding Label}" FontAttributes="Bold"/>
+    <Label Text="{Binding Hint}" FontSize="13" TextColor="{StaticResource Muted}"/>
+    <Entry Text="{Binding Text}" IsVisible="{Binding IsText}" Keyboard="{Binding Keyboard}" SemanticProperties.Description="{Binding Label}"/>
+    <Picker ItemsSource="{Binding Choices}" ItemDisplayBinding="{Binding Label}" SelectedItem="{Binding Selected}" Title="Selecciona una opción" IsVisible="{Binding IsChoice}" SemanticProperties.Description="{Binding Label}"/>
+    <Switch IsToggled="{Binding Checked}" IsVisible="{Binding IsBoolean}" SemanticProperties.Description="{Binding Label}"/>
+    <DatePicker Date="{Binding Date}" Format="dd/MM/yyyy" IsVisible="{Binding IsDate}" SemanticProperties.Description="{Binding Label}"/>
+    <TimePicker Time="{Binding Time}" Format="HH:mm" IsVisible="{Binding IsTime}" SemanticProperties.Description="{Binding Label}"/>
+   </VerticalStackLayout>
+  </DataTemplate></BindableLayout.ItemTemplate></VerticalStackLayout>
+  <Label Text="{Binding Status}"/><Button Text="Guardar" Clicked="SaveClicked" IsEnabled="{Binding CanSave}"/>
+  <Button Text="Volver" Clicked="BackClicked" IsEnabled="{Binding CanSave}" Style="{StaticResource Secondary}"/>
+ </VerticalStackLayout></ScrollView>
+</ContentPage>

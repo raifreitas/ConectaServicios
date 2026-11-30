@@ -1,15 +1,11 @@
 namespace ConectaServicios.Cliente;
 
-internal sealed class ComprobantePage : ContentPage
+internal sealed partial class ComprobantePage : ContentPage
 {
     internal const string SimulationNotice = "SIMULACIÓN LOCAL — SIN VALIDEZ TRIBUTARIA";
 
     private readonly ApiClient api;
     private readonly PaymentItem payment;
-    private readonly Label banner = Ui.Text(SimulationNotice, 17, Colors.White, true);
-    private readonly Label status = Ui.Status();
-    private readonly VerticalStackLayout fields = new() { Spacing = 12 };
-    private readonly Button refresh = Ui.Action("Actualizar", false);
     private ReceiptItem? document;
     private CancellationTokenSource? read;
 
@@ -18,32 +14,10 @@ internal sealed class ComprobantePage : ContentPage
         this.api = api;
         this.payment = payment;
         this.document = document;
-        Title = "Comprobante";
-        BackgroundColor = Ui.Paper;
-        var back = Ui.Action("Volver", false);
+        InitializeComponent();
+        originLabel.Text = originTitle; paymentLabel.Text = $"Pago #{payment.PagoId} · {Ui.Price(payment.Monto)}";
         back.Clicked += async (_, _) => await Navigation.PopAsync();
         refresh.Clicked += async (_, _) => await LoadAsync();
-
-        var layout = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) } };
-        layout.Add(new VerticalStackLayout { Padding = new Thickness(22, 12), BackgroundColor = Ui.Teal, Children = { banner } });
-        layout.Add(new ScrollView { Content = new VerticalStackLayout
-        {
-            Padding = new Thickness(22, 16), Spacing = 12, MaximumWidthRequest = 650,
-            Children =
-            {
-                Ui.Card(new VerticalStackLayout
-                {
-                    Spacing = 5,
-                    Children =
-                    {
-                        Ui.Text(originTitle, 20, bold: true),
-                        Ui.Text($"Pago #{payment.PagoId} · {Ui.Price(payment.Monto)}", 17)
-                    }
-                }),
-                status, fields, refresh, back
-            }
-        } }, 0, 1);
-        Content = layout;
         if (document is not null) ShowDocument(document);
     }
 
@@ -93,18 +67,11 @@ internal sealed class ComprobantePage : ContentPage
     {
         banner.Text = string.IsNullOrWhiteSpace(receipt.Aviso) ? SimulationNotice : receipt.Aviso;
         var type = receipt.TipoComprobante == "FACTURA" ? "Factura" : "Boleta";
-        fields.Children.Clear();
-        fields.Children.Add(Ui.Card(new VerticalStackLayout
-        {
-            Spacing = 10,
-            Children =
-            {
-                Ui.Text($"{type} {receipt.Serie}-{receipt.Correlativo:D6}", 23, bold: true),
-                Ui.Text($"{Ui.Day(receipt.FechaEmisionUtc)} · {Ui.Hour(receipt.FechaEmisionUtc)} (hora de Perú)", 15, Ui.Muted),
-                Ui.Labeled("Emisor", Ui.Text($"{receipt.EmisorRazonSocial}\nRUC {receipt.EmisorRuc}")),
-                Ui.Labeled("Receptor", Ui.Text($"{receipt.ReceptorNombre}\n{receipt.ReceptorTipoDocumento} {receipt.ReceptorNumeroDocumento}"))
-            }
-        }));
+        documentCard.IsVisible = true;
+        documentTitle.Text = $"{type} {receipt.Serie}-{receipt.Correlativo:D6}";
+        documentDate.Text = $"{Ui.Day(receipt.FechaEmisionUtc)} · {Ui.Hour(receipt.FechaEmisionUtc)} (hora de Perú)";
+        issuer.Text = $"{receipt.EmisorRazonSocial}\nRUC {receipt.EmisorRuc}";
+        recipient.Text = $"{receipt.ReceptorNombre}\n{receipt.ReceptorTipoDocumento} {receipt.ReceptorNumeroDocumento}";
         Ui.Announce(status, null);
     }
 }

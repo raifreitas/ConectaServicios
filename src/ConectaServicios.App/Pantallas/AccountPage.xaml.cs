@@ -1,44 +1,16 @@
 namespace ConectaServicios.Cliente;
 
-internal sealed class AccountPage : ContentPage
+internal sealed partial class AccountPage : ContentPage
 {
     private readonly ApiClient api;
     private readonly TaskCompletionSource<bool> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly Entry email = Ui.Field("Correo electrónico", keyboard: Keyboard.Email);
-    private readonly Entry password = Ui.Field("Contraseña", secret: true);
-    private readonly Entry names = Ui.Field("Nombres");
-    private readonly Entry surname = Ui.Field("Apellido paterno");
-    private readonly Entry secondSurname = Ui.Field("Apellido materno (opcional)");
-    private readonly Label message = Ui.Status();
-    private readonly Label title = Ui.Text("", 32, bold: true);
-    private readonly VerticalStackLayout registration;
-    private readonly Button submit = Ui.Action("Ingresar");
-    private readonly Button switchMode = Ui.Action("Crear una cuenta", false);
-    private readonly Button back = Ui.Action("Volver", false);
     private bool register, busy, closing;
 
     private AccountPage(ApiClient api, bool startInRegistrationMode)
     {
         this.api = api;
         register = startInRegistrationMode;
-        BackgroundColor = Ui.Paper;
-        password.MaxLength = 128;
-        names.MaxLength = 100; surname.MaxLength = secondSurname.MaxLength = 60; email.MaxLength = 254;
-        registration = new VerticalStackLayout { Spacing = 11, Children = {
-            Ui.Labeled("Nombres", names), Ui.Labeled("Apellido paterno", surname), Ui.Labeled("Apellido materno (opcional)", secondSurname)
-        } };
-        var actions = new HorizontalStackLayout { Spacing = 8, Children = { submit, switchMode } };
-        var form = new VerticalStackLayout
-        {
-            Padding = new Thickness(24, 28), Spacing = 14, MaximumWidthRequest = 520,
-            HorizontalOptions = LayoutOptions.Fill,
-            Children =
-            {
-                Ui.Text("ConectaServicios", 18, Ui.Teal, true), title, registration,
-                Ui.Labeled("Correo electrónico", email), Ui.Labeled("Contraseña", password), message, actions, back
-            }
-        };
-        Content = new ScrollView { Content = form };
+        InitializeComponent();
         submit.Clicked += async (_, _) => await SubmitAsync();
         password.Completed += async (_, _) => await SubmitAsync();
         switchMode.Clicked += (_, _) => { register = !register; RenderMode(); };

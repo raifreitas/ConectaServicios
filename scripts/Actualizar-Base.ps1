@@ -16,6 +16,7 @@ SELECT CASE
          WHERE parent_object_id=OBJECT_ID(N'dbo.Cuenta') AND name=N'CK_Cuenta_ContrasenaHash_NoVacio'
            AND is_disabled=0 AND is_not_trusted=0) THEN '007'
     WHEN NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'ConectaServicios.Empleados.v1') THEN '008'
+    WHEN COL_LENGTH('dbo.ReservaProducto','ModalidadEntrega') IS NULL THEN '009'
     ELSE '' END;
 '@
 $pendiente=& $sqlcmd @options -d $Nombre -h -1 -W -Q $consultaPendiente
@@ -36,7 +37,7 @@ SELECT @archivo AS Respaldo;
     if ($LASTEXITCODE -ne 0) { throw 'Falló el respaldo o su verificación; no se aplica la migración.' }
 }
 $databaseFolder=Join-Path (Split-Path $PSScriptRoot -Parent) 'database'
-foreach ($migration in @('005_ciclo_completo.sql','007_cuenta_hash_no_vacio.sql','008_empleados_negocio.sql')) {
+foreach ($migration in @('005_ciclo_completo.sql','007_cuenta_hash_no_vacio.sql','008_empleados_negocio.sql','009_entrega_productos.sql')) {
     & $sqlcmd @options -d $Nombre -i (Join-Path $databaseFolder $migration)
     if ($LASTEXITCODE -ne 0) { throw "Falló $migration. Revise el mensaje de SQL Server." }
 }

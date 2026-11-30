@@ -1,0 +1,9 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.ConfirmarPedidoPage" x:ClassModifier="internal" Title="Confirmar pedido" NavigationPage.HasBackButton="False">
+<ScrollView><VerticalStackLayout Padding="24,22" Spacing="18" MaximumWidthRequest="680">
+ <Border><VerticalStackLayout Spacing="6"><Label x:Name="productName" Style="{StaticResource Heading}"/><Label x:Name="unitPrice"/><Label x:Name="availabilityText"/></VerticalStackLayout></Border>
+ <Label Text="Cantidad" FontAttributes="Bold"/><HorizontalStackLayout Spacing="14"><Button x:Name="less" Text="−" IsEnabled="{Binding CanDecrease}" SemanticProperties.Description="Reducir cantidad"/><Label Text="{Binding Quantity}" FontSize="20"/><Button x:Name="more" Text="+" IsEnabled="{Binding CanIncrease}" SemanticProperties.Description="Aumentar cantidad"/></HorizontalStackLayout>
+ <Label Text="Total estimado"/><Label Text="{Binding EstimatedTotalText}" FontSize="23"/>
+ <Label Text="{Binding Status}" TextColor="{Binding StatusColor}" IsVisible="{Binding HasStatus}"/>
+ <Button x:Name="confirm" Text="{Binding ConfirmText}" IsEnabled="{Binding CanConfirm}"/><Button x:Name="back" Text="Volver" IsEnabled="{Binding CanGoBack}" Style="{StaticResource Secondary}"/>
+</VerticalStackLayout></ScrollView>
+</ContentPage>

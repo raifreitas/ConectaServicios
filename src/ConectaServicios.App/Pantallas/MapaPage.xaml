@@ -1,0 +1,17 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="ConectaServicios.Cliente.MapaPage" x:ClassModifier="internal" Title="Mapa del catálogo">
+ <Grid Padding="16,10" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
+  <VerticalStackLayout Spacing="6">
+   <Label Text="Ubicaciones del catálogo" Style="{StaticResource Heading}"/>
+   <Label x:Name="explanation"/>
+   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6"><Entry x:Name="query" MaxLength="150" Placeholder="Buscar servicio, producto o negocio" ReturnType="Search"/><Button Grid.Column="1" Text="Buscar" Clicked="SearchClicked"/></Grid>
+   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><Button x:Name="locate" Text="Usar mi ubicación" Clicked="LocateClicked" Style="{StaticResource Secondary}"/><Picker x:Name="radius" Grid.Column="1" Title="Radio" WidthRequest="105" SelectedIndexChanged="RadiusChanged"><Picker.Items><x:String>10 m</x:String><x:String>30 m</x:String><x:String>50 m</x:String><x:String>100 m</x:String></Picker.Items></Picker></Grid>
+   <Label x:Name="locationStatus" Text="Activa tu ubicación para buscar cerca de ti." FontSize="12"/>
+   <Picker x:Name="selection" Title="Selecciona un resultado" ItemDisplayBinding="{Binding Display}" SelectedIndexChanged="SelectionChanged"/>
+  </VerticalStackLayout>
+  <Label x:Name="status" Grid.Row="1"/>
+  <WebView x:Name="map" Grid.Row="2" MinimumHeightRequest="180" Navigated="MapNavigated"/>
+  <VerticalStackLayout Grid.Row="3" Spacing="6"><Label x:Name="address"/><Button x:Name="detail" Text="Ver detalle" Clicked="DetailClicked" IsEnabled="False"/>
+   <Grid ColumnDefinitions="Auto,*,Auto"><Button x:Name="previous" Text="Anterior" Clicked="PreviousClicked" Style="{StaticResource Secondary}"/><Label x:Name="pageInfo" Grid.Column="1" HorizontalTextAlignment="Center" VerticalOptions="Center"/><Button x:Name="next" Grid.Column="2" Text="Siguiente" Clicked="NextClicked" Style="{StaticResource Secondary}"/></Grid>
+  </VerticalStackLayout>
+ </Grid>
+</ContentPage>

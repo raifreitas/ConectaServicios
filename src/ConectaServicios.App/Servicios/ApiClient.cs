@@ -15,8 +15,11 @@ public sealed record ProductItem(int ProductoId, int NegocioId, int CategoriaId,
 }
 public sealed record ProductPageResult(ProductItem[] Items, int Total, int Pagina);
 internal sealed record OrderLine(int ProductoId, int Cantidad);
-internal sealed record OrderRequest(int NegocioId, Guid ClaveOperacion, IReadOnlyList<OrderLine> Productos);
-internal sealed record OrderItem(int ReservaProductoId, int NegocioId, string Estado, DateTimeOffset FechaReservaUtc, decimal Total);
+internal sealed record OrderRequest(int NegocioId, Guid ClaveOperacion, IReadOnlyList<OrderLine> Productos,
+    string? ModalidadEntrega = null, int? DireccionEntregaId = null, int? SedeRecojoId = null);
+internal sealed record OrderItem(int ReservaProductoId, int NegocioId, string Estado, DateTimeOffset FechaReservaUtc, decimal Total,
+    string? ModalidadEntrega = null, string? DireccionEntrega = null, int? DireccionEntregaId = null, int? SedeRecojoId = null,
+    string? SedeRecojoDireccion = null);
 internal sealed record PaymentItem(int PagoId, int? ReservaId, int? ReservaProductoId, decimal Monto,
     string MetodoPago, string Estado, string? ReferenciaPasarela, bool Simulado);
 internal sealed record PaymentRequest(int? ReservaId, int? ReservaProductoId, string MetodoPago, Guid ClaveOperacion);
@@ -26,7 +29,7 @@ public sealed record Booking(int ReservaId, string Servicio, string Profesional,
 {
     public byte[] Version { get; init; } = [];
 }
-internal sealed record AccountProfile(bool EsPrestador);
+internal sealed record AccountProfile(bool EsPrestador, bool EsCliente, bool EsAdministrador);
 internal sealed record OwnBusiness(int NegocioId, string NombreComercial);
 internal sealed record CollaboratorBusiness(int NegocioId, string NombreComercial, string Rol, bool GestionaReservas, bool GestionaPedidos);
 internal sealed record ReceiptItem(int ComprobanteId, int PagoId, string TipoComprobante, string Serie, int Correlativo,
@@ -40,7 +43,7 @@ internal sealed class ApiError(HttpStatusCode status, string message) : Exceptio
     public HttpStatusCode Status { get; } = status;
 }
 
-public sealed class ApiClient
+public sealed partial class ApiClient
 {
     internal const int ProductPageSize = 20;
 
@@ -174,6 +177,7 @@ public sealed class ApiClient
                     _ => "La API no pudo completar la operación. Vuelve a intentarlo."
                 });
             }
+            if (response.StatusCode == HttpStatusCode.NoContent) return default!;
             var result = await response.Content.ReadFromJsonAsync<T>(ct);
             return result ?? throw new InvalidDataException("La API devolvió una respuesta vacía.");
         }

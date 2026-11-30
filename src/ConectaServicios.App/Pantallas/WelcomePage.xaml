@@ -1,0 +1,9 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.WelcomePage" x:ClassModifier="internal" Title="Bienvenido" NavigationPage.HasNavigationBar="False">
+<Grid Padding="24"><VerticalStackLayout Spacing="18" VerticalOptions="Center" MaximumWidthRequest="440">
+ <Image Source="conecta_logo.svg" WidthRequest="104" HeightRequest="104" HorizontalOptions="Start" SemanticProperties.Description="Logo de ConectaServicios"/>
+ <Label Text="ConectaServicios" Style="{StaticResource Heading}"/>
+ <Label Text="Servicios y productos en Iquitos" FontSize="20"/>
+ <Button x:Name="login" Text="Ingresar"/><Button x:Name="register" Text="Crear cuenta" Style="{StaticResource Secondary}"/>
+ <Button x:Name="explore" Text="Explorar catálogo" Style="{StaticResource Secondary}"/><Label x:Name="message" IsVisible="False"/>
+</VerticalStackLayout></Grid>
+</ContentPage>

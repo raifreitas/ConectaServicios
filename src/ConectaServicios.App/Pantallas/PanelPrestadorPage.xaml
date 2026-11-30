@@ -1,0 +1,8 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.PanelPrestadorPage" x:ClassModifier="internal" Title="Panel del prestador" >
+<Grid Padding="17,12" RowSpacing="6" RowDefinitions="Auto,*">
+ <VerticalStackLayout Spacing="7"><Label Text="Negocio"/><Picker x:Name="businesses" Title="Negocio" ItemDisplayBinding="{Binding Display}"/>
+ <FlexLayout Wrap="Wrap"><Button x:Name="bookings" Text="Reservas" Margin="0,0,8,4"/><Button x:Name="orders" Text="Pedidos" Margin="0,0,8,4"/><Button x:Name="receipts" Text="Comprobantes" Margin="0,0,8,4"/></FlexLayout>
+ <Button x:Name="refresh" Text="Actualizar" Style="{StaticResource Secondary}"/><Label x:Name="status" IsVisible="False"/><Label x:Name="navigationError" IsVisible="False"/>
+ </VerticalStackLayout><CollectionView x:Name="list" Grid.Row="1" SelectionMode="None" ItemTemplate="{StaticResource RecordTemplate}"/>
+</Grid>
+</ContentPage>

@@ -1,0 +1,9 @@
+namespace ConectaServicios.Cliente;
+
+internal sealed partial class CatalogCard : ContentView
+{
+    public CatalogCard() { InitializeComponent(); }
+}
+
+internal sealed record CatalogCardData(string Kind, string Symbol, string Category, string Title,
+    string Subtitle, string Price, string Meta, CardAction Action);

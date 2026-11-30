@@ -7,6 +7,9 @@ internal sealed class PedidosServicio(ReservasDb db)
 {
     private const string ConsultaPedidos = """
         SELECT r.ReservaProductoId,r.ClienteId,r.NegocioId,r.Estado,r.Version,
+            r.ModalidadEntrega,r.DireccionEntrega,r.DireccionEntregaId,r.SedeRecojoId,
+            (SELECT CONCAT(sd.Nombre,N' · ',d.Linea) FROM dbo.Sede sd JOIN dbo.Direccion d ON d.DireccionId=sd.DireccionId
+                WHERE sd.SedeId=r.SedeRecojoId) AS SedeRecojoDireccion,
             TODATETIMEOFFSET(r.FechaReservaUtc,'+00:00') AS FechaReservaUtc,
             COALESCE((SELECT SUM(CONVERT(decimal(18,2),d.Cantidad)*d.PrecioUnitario)
                 FROM dbo.DetalleReservaProducto d WHERE d.ReservaProductoId=r.ReservaProductoId),0) AS Total
@@ -23,6 +26,12 @@ internal sealed class PedidosServicio(ReservasDb db)
             || datos.Productos.Any(p => p.Cantidad is < 1 or > 10000)
             || datos.Productos.Select(p => p.ProductoId).Distinct().Count() != datos.Productos.Count)
             return Results.Problem("Indica una clave de operación y de 1 a 50 productos distintos con cantidades de 1 a 10000.", statusCode: 400);
+        var modalidad=datos.ModalidadEntrega?.Trim().ToUpperInvariant();
+        if (modalidad is not (null or "RECOJO" or "DOMICILIO")
+            || (modalidad=="RECOJO" && (datos.SedeRecojoId is null || datos.DireccionEntregaId is not null))
+            || (modalidad=="DOMICILIO" && (datos.DireccionEntregaId is null || datos.SedeRecojoId is not null))
+            || (modalidad is null && (datos.DireccionEntregaId is not null || datos.SedeRecojoId is not null)))
+            return Results.Problem("Elige recojo en una sede o entrega a una dirección propia.",statusCode:400);
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         // Serializa con modificaciones del catálogo y otros pedidos del mismo negocio.
         var existe = await db.Database.SqlQuery<int>($"""
@@ -37,11 +46,28 @@ internal sealed class PedidosServicio(ReservasDb db)
         {
             var pedido = (await Pedido(anterior, ct))!;
             var lineas = await db.Database.SqlQuery<LineaProducto>($"SELECT ProductoId,Cantidad FROM dbo.DetalleReservaProducto WHERE ReservaProductoId={anterior}").ToListAsync(ct);
-            return pedido.NegocioId == datos.NegocioId && lineas.OrderBy(p => p.ProductoId).SequenceEqual(datos.Productos.OrderBy(p => p.ProductoId))
+            return pedido.NegocioId == datos.NegocioId && pedido.ModalidadEntrega==modalidad
+                && (modalidad!="RECOJO" || pedido.SedeRecojoId==datos.SedeRecojoId)
+                && (modalidad!="DOMICILIO" || pedido.DireccionEntregaId==datos.DireccionEntregaId)
+                && lineas.OrderBy(p => p.ProductoId).SequenceEqual(datos.Productos.OrderBy(p => p.ProductoId))
                 ? Results.Ok(pedido) : Results.Conflict();
         }
+        string? direccionEntrega=null;
+        if(modalidad=="DOMICILIO")
+        {
+            direccionEntrega=await db.Database.SqlQuery<string>($"""
+                SELECT d.Linea AS Value FROM dbo.Direccion d WHERE d.DireccionId={datos.DireccionEntregaId}
+                    AND d.CuentaId={cuenta}
+                """).SingleOrDefaultAsync(ct);
+            if(direccionEntrega is null) return Results.Problem("Selecciona una dirección propia válida.",statusCode:400);
+        }
+        if(modalidad=="RECOJO" && !await db.Database.SqlQuery<int>($"""
+            SELECT sd.SedeId AS Value FROM dbo.Sede sd WHERE sd.SedeId={datos.SedeRecojoId}
+                AND sd.NegocioId={datos.NegocioId} AND sd.Activa=1
+            """).AnyAsync(ct)) return Results.Problem("Selecciona una sede activa del negocio.",statusCode:400);
         var id = await Negocios.Escalar<int>(db, $"""
-            INSERT dbo.ReservaProducto(ClaveOperacion,ClienteId,NegocioId) VALUES ({datos.ClaveOperacion},{cuenta},{datos.NegocioId});
+            INSERT dbo.ReservaProducto(ClaveOperacion,ClienteId,NegocioId,ModalidadEntrega,DireccionEntrega,DireccionEntregaId,SedeRecojoId)
+                VALUES ({datos.ClaveOperacion},{cuenta},{datos.NegocioId},{modalidad},{direccionEntrega},{datos.DireccionEntregaId},{datos.SedeRecojoId});
             SELECT CONVERT(int,SCOPE_IDENTITY());
             """, ct);
         decimal total = 0;

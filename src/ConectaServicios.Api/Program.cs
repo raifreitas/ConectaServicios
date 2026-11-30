@@ -76,6 +76,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapAutenticacion();
 app.MapCatalogo();
+app.MapMapa();
 app.MapCategorias();
 app.MapServicios();
 app.MapReservas();

@@ -1,0 +1,12 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.PagoPage" x:ClassModifier="internal" Title="Pago simulado" NavigationPage.HasBackButton="False">
+<Grid RowDefinitions="Auto,*">
+ <VerticalStackLayout Padding="22,12" BackgroundColor="{StaticResource Teal}"><Label Text="SIMULACIÓN LOCAL" TextColor="White" FontAttributes="Bold"/><Label Text="Sin dinero real" TextColor="White"/></VerticalStackLayout>
+ <ScrollView Grid.Row="1"><VerticalStackLayout Padding="22,16" Spacing="11" MaximumWidthRequest="600">
+  <Border><VerticalStackLayout Spacing="5"><Label x:Name="originTitle" FontSize="20"/><Label x:Name="amount" FontSize="27"/><Label x:Name="detail"/><Label x:Name="reference"/></VerticalStackLayout></Border>
+  <Label x:Name="state" FontSize="22"/><Label x:Name="autoRefresh" Text="El estado se actualiza automáticamente."/><Label x:Name="notice"/>
+  <VerticalStackLayout x:Name="methodField"><Label Text="Método de pago"/><Picker x:Name="method" Title="Elige un método simulado"/></VerticalStackLayout>
+  <Button x:Name="create" Text="Iniciar pago"/><Button x:Name="approve" Text="Simular aprobación"/><Button x:Name="reject" Text="Simular rechazo" Style="{StaticResource Secondary}"/>
+  <Button x:Name="retry" Text="Reintentar simulación"/><Button x:Name="newAttempt" Text="Nuevo intento"/><Button x:Name="receipt" Text="Ver comprobante"/><Button x:Name="refresh" Text="Consultar estado" Style="{StaticResource Secondary}"/><Button x:Name="back" Style="{StaticResource Secondary}"/>
+ </VerticalStackLayout></ScrollView>
+</Grid>
+</ContentPage>

@@ -1,17 +1,9 @@
 namespace ConectaServicios.Cliente;
 
-internal sealed class PanelPrestadorPage : ContentPage
+internal sealed partial class PanelPrestadorPage : ContentPage
 {
     private readonly ApiClient api;
     private readonly PanelPrestadorViewModel viewModel;
-    private readonly Picker businesses = new() { Title = "Negocio", ItemDisplayBinding = new Binding(nameof(PanelBusiness.Display)) };
-    private readonly Button bookings = Ui.Action("Reservas", false);
-    private readonly Button orders = Ui.Action("Pedidos", false);
-    private readonly Button receipts = Ui.Action("Comprobantes", false);
-    private readonly Button refresh = Ui.Action("Actualizar", false);
-    private readonly Label status = Ui.Status();
-    private readonly Label navigationError = Ui.Status();
-    private readonly CollectionView list = new() { SelectionMode = SelectionMode.None };
     private CancellationTokenSource? visible;
     private bool rendering;
     private bool openingReceipt;
@@ -20,29 +12,7 @@ internal sealed class PanelPrestadorPage : ContentPage
     {
         this.api = api;
         viewModel = new PanelPrestadorViewModel(api);
-        Title = "Panel del prestador";
-        BackgroundColor = Ui.Paper;
-
-        var tabs = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
-        foreach (var button in new[] { bookings, orders, receipts })
-        {
-            button.Margin = new Thickness(0, 0, 8, 4);
-            tabs.Children.Add(button);
-        }
-        var layout = new Grid
-        {
-            Padding = new Thickness(17, 12), RowSpacing = 6,
-            RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) }
-        };
-        layout.Add(new VerticalStackLayout
-        {
-            Spacing = 7,
-            Children = { Ui.Labeled("Negocio", businesses), tabs, refresh, status, navigationError }
-        });
-        layout.Add(list, 0, 1);
-        list.ItemTemplate = new DataTemplate(() => new RecordRow<object>(RenderItem));
-        Content = layout;
-
+        InitializeComponent();
         refresh.Clicked += async (_, _) => await WhileVisibleAsync(viewModel.RefreshAsync);
         bookings.Clicked += async (_, _) => await WhileVisibleAsync(ct => viewModel.SelectAsync(PanelSection.Bookings, ct));
         orders.Clicked += async (_, _) => await WhileVisibleAsync(ct => viewModel.SelectAsync(PanelSection.Orders, ct));
@@ -91,7 +61,7 @@ internal sealed class PanelPrestadorPage : ContentPage
         SetTab(bookings, PanelSection.Bookings);
         SetTab(orders, PanelSection.Orders);
         SetTab(receipts, PanelSection.Receipts);
-        list.ItemsSource = viewModel.Items;
+        list.ItemsSource = viewModel.Items.Select(RenderItem).ToArray();
         Ui.Announce(status, viewModel.Notice);
         rendering = false;
 
@@ -104,39 +74,16 @@ internal sealed class PanelPrestadorPage : ContentPage
         }
     }
 
-    private View RenderItem(object item)
+    private CardData RenderItem(object item) => item switch
     {
-        var content = new VerticalStackLayout { Spacing = 5 };
-        switch (item)
-        {
-            case Booking booking:
-                content.Children.Add(Ui.Text($"Reserva #{booking.ReservaId} · {booking.Estado}", 17, Ui.Teal, true));
-                content.Children.Add(Ui.Text(booking.Servicio, 20, bold: true));
-                content.Children.Add(Ui.Text($"{Ui.Day(booking.InicioUtc)} · {Ui.Hour(booking.InicioUtc)}", 15));
-                content.Children.Add(Ui.Text($"{booking.Profesional} · {booking.Sede}", 15, Ui.Muted));
-                if (booking.Estado == "PENDIENTE" && viewModel.Selected?.CanManageBookings == true)
-                {
-                    var confirm = Ui.Action("Confirmar");
-                    SemanticProperties.SetDescription(confirm, $"Confirmar reserva #{booking.ReservaId}");
-                    confirm.Clicked += async (_, _) => await WhileVisibleAsync(ct => viewModel.ConfirmAsync(booking, ct));
-                    content.Children.Add(confirm);
-                }
-                break;
-            case OrderItem order:
-                content.Children.Add(Ui.Text($"Pedido #{order.ReservaProductoId} · {order.Estado}", 19, bold: true));
-                content.Children.Add(Ui.Text($"{Ui.Day(order.FechaReservaUtc)} · {Ui.Price(order.Total)}"));
-                break;
-            case PanelPayment entry:
-                content.Children.Add(Ui.Text($"{entry.Origin} · Pago #{entry.Payment.PagoId}", 19, bold: true));
-                content.Children.Add(Ui.Text($"Aprobado · {Ui.Price(entry.Payment.Monto)}"));
-                var open = Ui.Action("Abrir comprobante");
-                SemanticProperties.SetDescription(open, $"Abrir comprobante del pago #{entry.Payment.PagoId}");
-                open.Clicked += async (_, _) => await WhileVisibleAsync(ct => OpenReceiptAsync(entry, ct));
-                content.Children.Add(open);
-                break;
-        }
-        return Ui.Card(content);
-    }
+        Booking b => new(b.Servicio, $"{Ui.Day(b.InicioUtc)} · {Ui.Hour(b.InicioUtc)}\n{b.Profesional} · {b.Sede}", $"Reserva #{b.ReservaId} · {b.Estado}", "",
+            b.Estado == "PENDIENTE" && viewModel.Selected?.CanManageBookings == true
+            ? [new CardAction("Confirmar", () => WhileVisibleAsync(ct => viewModel.ConfirmAsync(b, ct)))] : []),
+        OrderItem o => new($"Pedido #{o.ReservaProductoId} · {o.Estado}", $"{Ui.Day(o.FechaReservaUtc)} · {Ui.Price(o.Total)}"),
+        PanelPayment p => new($"{p.Origin} · Pago #{p.Payment.PagoId}", $"Aprobado · {Ui.Price(p.Payment.Monto)}", "", "",
+            new CardAction("Abrir comprobante", () => WhileVisibleAsync(ct => OpenReceiptAsync(p, ct)))),
+        _ => new("Registro no disponible")
+    };
 
     private async Task OpenReceiptAsync(PanelPayment entry, CancellationToken ct)
     {

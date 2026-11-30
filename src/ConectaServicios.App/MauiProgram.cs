@@ -11,8 +11,10 @@ public static class MauiProgram
     }
 }
 
-public sealed class ClientApplication(ApiClient api) : Application
+public sealed class ClientApplication : Application
 {
+    private readonly ApiClient api;
+    public ClientApplication(ApiClient api) { this.api = api; Resources.MergedDictionaries.Add(new AppStyles()); }
     protected override Window CreateWindow(IActivationState? activationState)
     {
         UserAppTheme = AppTheme.Light;
@@ -24,7 +26,8 @@ public sealed class ClientApplication(ApiClient api) : Application
         return new Window(navigation)
         {
             Title = "ConectaServicios",
-            Width = 430, Height = 800,
+            Width = 430,
+            Height = Math.Clamp(DeviceDisplay.Current.MainDisplayInfo.Height / DeviceDisplay.Current.MainDisplayInfo.Density - 100, 530, 800),
             MinimumWidth = 360, MinimumHeight = 530
         };
     }

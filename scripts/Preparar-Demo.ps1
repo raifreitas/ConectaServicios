@@ -45,5 +45,6 @@ Invoke-Script '004_3fn.sql'
 Invoke-Script '005_ciclo_completo.sql'
 Invoke-Script '007_cuenta_hash_no_vacio.sql'
 Invoke-Script '008_empleados_negocio.sql'
+Invoke-Script '009_entrega_productos.sql'
 Invoke-Script '003_demo.sql'
 Write-Host "Demo disponible en $Servidor, base $Nombre."

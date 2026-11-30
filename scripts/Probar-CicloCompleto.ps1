@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch] $Empleados, [string] $Servidor = '.\SQLEXPRESS')
+param([switch] $Empleados, [switch] $Mapa, [string] $Servidor = '.\SQLEXPRESS')
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Net.Http
@@ -446,6 +446,7 @@ try {
     $tablas=Sql "SELECT STRING_AGG(CONVERT(nvarchar(128),name),',') WITHIN GROUP (ORDER BY name) FROM sys.tables WHERE SCHEMA_NAME(schema_id)='dbo'"
     Write-Host "Tablas dbo: $tablas"
     if ($Empleados) { . (Join-Path $PSScriptRoot 'Casos-Empleados.ps1') }
+    if ($Mapa) { . (Join-Path $PSScriptRoot 'Casos-Mapa.ps1') }
     $inconsistent=Sql "SELECT (SELECT COUNT(*) FROM dbo.Producto WHERE StockDisponible<0)+(SELECT COUNT(*) FROM sys.check_constraints WHERE is_disabled=1 OR is_not_trusted=1)+(SELECT COUNT(*) FROM sys.foreign_keys WHERE is_disabled=1 OR is_not_trusted=1)+(SELECT COUNT(*) FROM sys.triggers WHERE is_disabled=1)"
     $null=Sql 'DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS;'
     $null=Read (Send $owner PUT "/api/reservas-productos/$($order.reservaProductoId)/estado" @{estado='ENTREGADA';version=$order.version}) 200
