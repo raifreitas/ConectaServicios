@@ -30,6 +30,7 @@
   </ItemGroup>
   <ItemGroup>
     <MauiIcon Include="Resources/AppIcon/appicon.svg" />
+    <MauiImage Include="Resources/Images/conecta_logo.svg" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.110" />
   </ItemGroup>
 </Project>

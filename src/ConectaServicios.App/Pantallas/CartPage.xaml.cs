@@ -22,6 +22,7 @@ internal sealed partial class CartPage : ContentPage
         business.SelectedItem=businesses.FirstOrDefault(x=>x.Id==selected) ?? businesses.FirstOrDefault();
         total.Text=$"Total del carrito: {Ui.Price(cart.Lines.Sum(x=>x.Product.Precio*x.Quantity))}";
         hint.Text=cart.Count==0 ? "Tu carrito está vacío. Busca productos para agregarlos." : "Cada negocio se confirma y paga por separado.";
+        business.IsVisible=checkout.IsVisible=cart.Count>0;
         checkout.IsEnabled=cart.Count>0;
     }
     private async void CheckoutClicked(object sender,EventArgs e)

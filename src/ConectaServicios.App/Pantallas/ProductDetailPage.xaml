@@ -1,24 +1,24 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="ConectaServicios.Cliente.ProductDetailPage" x:ClassModifier="internal" Title="Producto">
  <Grid RowDefinitions="*,Auto">
   <ScrollView><VerticalStackLayout Spacing="0">
-   <Grid BackgroundColor="#E8F2F7" HeightRequest="230"><Label Text="◇" FontSize="82" TextColor="#175A7A" HorizontalOptions="Center" VerticalOptions="Center"/><Label Text="Imagen pendiente del vendedor" FontSize="12" HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,16"/></Grid>
+   <Grid BackgroundColor="{AppThemeBinding Light=#FFE4D4, Dark=#3C2925}" HeightRequest="230"><Label Text="◇" FontSize="82" TextColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}" HorizontalOptions="Center" VerticalOptions="Center"/><Image x:Name="productPhoto" Aspect="AspectFill"/></Grid>
    <VerticalStackLayout Padding="20,18" Spacing="10">
-    <Label Text="PRODUCTO" FontSize="12" TextColor="#175A7A" FontAttributes="Bold"/>
+    <Label Text="PRODUCTO" FontSize="12" TextColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}" FontAttributes="Bold"/>
     <Label x:Name="name" FontSize="25" FontAttributes="Bold"/>
-    <Label x:Name="price" FontSize="28" FontAttributes="Bold" TextColor="#175A7A"/>
+    <Label x:Name="price" FontSize="28" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}"/>
     <Label x:Name="availability" FontSize="15"/>
-    <BoxView HeightRequest="1" Color="#D5E1E8" Margin="0,8"/>
-    <Label Text="Vendido por" FontSize="13" TextColor="#526777"/>
+    <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#EAD7C8, Dark=#66514B}" Margin="0,8"/>
+    <Label Text="Vendido por" FontSize="13" TextColor="{AppThemeBinding Light=#70584B, Dark=#D9C5BA}"/>
     <Label x:Name="seller" FontSize="18" FontAttributes="Bold"/>
-    <Label Text="Disponibilidad del negocio; consulta la sede antes de recogerlo." FontSize="13" TextColor="#526777"/>
-    <BoxView HeightRequest="1" Color="#D5E1E8" Margin="0,8"/>
+    <Label Text="Disponibilidad del negocio; consulta la sede antes de recogerlo." FontSize="13" TextColor="{AppThemeBinding Light=#70584B, Dark=#D9C5BA}"/>
+    <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#EAD7C8, Dark=#66514B}" Margin="0,8"/>
     <Label Text="Detalles del producto" FontSize="20" FontAttributes="Bold"/>
     <Label x:Name="description" FontSize="15"/>
     <Label x:Name="status" IsVisible="False"/>
     <Label Text="Más productos de este negocio" FontSize="20" FontAttributes="Bold" Margin="0,14,0,0"/>
-    <CollectionView x:Name="related" SelectionMode="None" HeightRequest="210"><CollectionView.ItemTemplate><DataTemplate><Grid ColumnDefinitions="*,Auto" Padding="0,7"><VerticalStackLayout><Label Text="{Binding Nombre}" FontAttributes="Bold" MaxLines="2"/><Label Text="{Binding PriceText}" TextColor="#175A7A"/></VerticalStackLayout><Button Grid.Column="1" Text="Ver" Command="{Binding Open}" Style="{StaticResource Secondary}"/></Grid></DataTemplate></CollectionView.ItemTemplate></CollectionView>
+    <CollectionView x:Name="related" SelectionMode="None" HeightRequest="210"><CollectionView.ItemTemplate><DataTemplate><Grid ColumnDefinitions="*,Auto" Padding="0,7"><VerticalStackLayout><Label Text="{Binding Nombre}" FontAttributes="Bold" MaxLines="2"/><Label Text="{Binding PriceText}" TextColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}"/></VerticalStackLayout><Button Grid.Column="1" Text="Ver" Command="{Binding Open}" Style="{StaticResource Secondary}"/></Grid></DataTemplate></CollectionView.ItemTemplate></CollectionView>
    </VerticalStackLayout>
   </VerticalStackLayout></ScrollView>
-  <Grid Grid.Row="1" Padding="16,10" BackgroundColor="White" ColumnDefinitions="*,*" ColumnSpacing="8"><Button x:Name="order" Text="Agregar al carrito" Clicked="OrderClicked"/><Button Grid.Column="1" Text="Ver carrito" Clicked="CartClicked" Style="{StaticResource Secondary}"/></Grid>
+  <Grid Grid.Row="1" Padding="16,10" BackgroundColor="{AppThemeBinding Light=White, Dark=#2A2423}" ColumnDefinitions="*,*" ColumnSpacing="8"><Button x:Name="order" Text="Agregar al carrito" Clicked="OrderClicked"/><Button Grid.Column="1" Text="Ver carrito" Clicked="CartClicked" Style="{StaticResource Secondary}"/></Grid>
  </Grid>
 </ContentPage>

@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string] $Servidor = '.\SQLEXPRESS',
+    [string] $Servidor = 'localhost',
     [ValidatePattern('^[A-Za-z][A-Za-z0-9_]{0,100}$')]
     [string] $Nombre = 'ConectaServicios_Demo'
 )

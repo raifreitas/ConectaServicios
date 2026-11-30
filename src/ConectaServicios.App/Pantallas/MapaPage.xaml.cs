@@ -13,13 +13,14 @@ internal sealed partial class MapaPage : ContentPage
     private readonly bool products;
     private int page = 1;
     private Location? userLocation;
-    private readonly int[] radii = [10,30,50,100];
+    private readonly int[] radii = [100,500,1000,5000];
     private CancellationTokenSource? loading;
     internal MapaPage(ApiClient api,bool products,string search,Location? location=null,int radiusMeters=100)
     {
         InitializeComponent(); this.api=api; this.products=products; query.Text=search; userLocation=location;
         int radiusIndex=Array.IndexOf(radii,radiusMeters);
-        radius.SelectedIndex=radiusIndex>=0 ? radiusIndex : 3;
+        radius.SelectedIndex=radiusIndex>=0 ? radiusIndex : 0;
+        radius.IsVisible = location is not null;
         if(location is not null) locationStatus.Text=$"Buscando a {radii[radius.SelectedIndex]} m de ti · precisión estimada {Math.Round(location.Accuracy ?? 0)} m";
         explanation.Text=products ? "Ubicaciones del negocio. Consulta con el prestador la disponibilidad por sede." : "Sedes con profesionales y horarios asociados al servicio.";
         query.Completed += async (_,_) => { page=1; await LoadAsync(); };
@@ -27,24 +28,6 @@ internal sealed partial class MapaPage : ContentPage
     protected override async void OnAppearing() { base.OnAppearing(); if (selection.ItemsSource is null) await LoadAsync(); }
     protected override void OnDisappearing() { loading?.Cancel(); base.OnDisappearing(); }
     private async void SearchClicked(object sender,EventArgs e) { page=1; await LoadAsync(); }
-    private async void LocateClicked(object sender,EventArgs e)
-    {
-        locate.IsEnabled=false;
-        locationStatus.Text="Obteniendo ubicación…";
-        try
-        {
-            var request=new GeolocationRequest(GeolocationAccuracy.Best,TimeSpan.FromSeconds(12));
-            var found=await Geolocation.Default.GetLocationAsync(request);
-            if(found is null) { locationStatus.Text="No se pudo obtener la ubicación. Comprueba los permisos de Windows."; return; }
-            userLocation=found;
-            locationStatus.Text=$"Buscando a {radii[radius.SelectedIndex]} m de ti · precisión estimada {Math.Round(found.Accuracy ?? 0)} m";
-            page=1; await LoadAsync();
-        }
-        catch(Exception ex) when(ex is FeatureNotSupportedException or FeatureNotEnabledException or PermissionException)
-        { locationStatus.Text="Ubicación no disponible. Activa los permisos y servicios de ubicación de Windows."; }
-        catch(Exception) { locationStatus.Text="No se pudo obtener tu ubicación. Inténtalo de nuevo."; }
-        finally { locate.IsEnabled=true; }
-    }
     private async void RadiusChanged(object sender,EventArgs e)
     {
         if(radius.SelectedIndex<0) return;

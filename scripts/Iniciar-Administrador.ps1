@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory)]
     [ValidateRange(1,2147483647)]
     [int] $CuentaId,
-    [string] $Servidor = '.\SQLEXPRESS',
+    [string] $Servidor = 'localhost',
     [string] $Nombre = 'ConectaServicios_Demo'
 )
 

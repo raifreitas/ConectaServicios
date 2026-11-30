@@ -154,9 +154,19 @@ internal sealed partial class GestionApp(ApiClient api, INavigation navigation)
     private Task Catalog(int id, bool products)
     {
         var noun = products ? "productos" : "servicios";
-        return List(products ? "Productos del negocio" : "Servicios del negocio",$"api/negocios/{id}/{noun}",s => Link(S(s,"nombre"),$"S/ {S(s,"precio")} · {(Yes(s,"activo") ? "Activo" : "Inactivo")}",() => CatalogForm(id,products,s)),
+        return List(products ? "Productos del negocio" : "Servicios del negocio",$"api/negocios/{id}/{noun}",s => new CardData(S(s,"nombre"),$"S/ {S(s,"precio")} · {(Yes(s,"activo") ? "Activo" : "Inactivo")}","","",
+            new CardAction("Editar",() => CatalogForm(id,products,s)),
+            new CardAction("Poner imagen",() => PickImage(noun,Id(s,products ? "productoId" : "servicioId")))),
             "Desactiva un registro desde Editar para retirarlo del catálogo.",new CardAction(products ? "Añadir producto" : "Añadir servicio",() => CatalogForm(id,products,null)));
     }
+    private async Task PickImage(string kind, int id)
+    {
+        var file = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = "Elige una imagen JPEG, PNG o WebP", FileTypes = FilePickerFileType.Images });
+        if (file is null) return;
+        await api.UploadImageAsync(kind,id,file);
+        await navigation.NavigationStack.Last().DisplayAlertAsync("Imagen", "Imagen guardada.", "Aceptar");
+    }
+    internal Task PickAvatarAsync(int accountId) => PickImage("cuentas", accountId);
     private async Task CatalogForm(int id, bool products, JsonNode? data)
     {
         var categories = Rows(await api.ReadAsync("api/categorias",authenticated:false)).Where(c => S(c,"ambito") == (products ? "PRODUCTO" : "SERVICIO") || S(c,"ambito") == "AMBOS").Select(c => new Choice(S(c,"categoriaId"),S(c,"nombre"))).ToArray();

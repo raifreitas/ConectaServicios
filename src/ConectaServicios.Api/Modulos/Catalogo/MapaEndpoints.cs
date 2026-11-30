@@ -43,8 +43,8 @@ internal static class MapaEndpoints
             return Results.Ok(new PaginaMapa([], 0, page, pageSize));
         if (latitud is not double latitude || !double.IsFinite(latitude) || latitude is < -90 or > 90
             || longitud is not double longitude || !double.IsFinite(longitude) || longitude is < -180 or > 180
-            || radioMetros is not int radius || radius is not (10 or 30 or 50 or 100))
-            return Results.Problem("Envía latitud y longitud válidas junto con radioMetros de 10, 30, 50 o 100.", statusCode: 400);
+            || radioMetros is not int radius || radius is not (10 or 30 or 50 or 100 or 500 or 1000 or 5000))
+            return Results.Problem("Envía latitud y longitud válidas junto con radioMetros de 10, 30, 50, 100, 500, 1000 o 5000.", statusCode: 400);
         // Only commercial premises are joined. Customer addresses never enter this projection.
         string table = kind == "servicios" ? "Servicio" : "Producto";
         string key = kind == "servicios" ? "ServicioId" : "ProductoId";

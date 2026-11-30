@@ -6,10 +6,44 @@ internal sealed partial class AccountOptionsPage : ContentPage
     private readonly INavigation parentNavigation;
     private readonly Func<bool, Task<bool>> login;
     private readonly Func<Task> openAccount;
+    private readonly Func<Task<bool>> toggleLocation;
+    private bool locationEnabled;
     private bool busy;
-    internal AccountOptionsPage(ApiClient api, INavigation parentNavigation, Func<bool, Task<bool>> login, Func<Task> openAccount)
+    internal AccountOptionsPage(ApiClient api, INavigation parentNavigation, Func<bool, Task<bool>> login, Func<Task> openAccount, Func<Task<bool>> toggleLocation, bool locationEnabled)
     {
-        InitializeComponent(); this.api = api; this.parentNavigation = parentNavigation; this.login = login; this.openAccount = openAccount;
+        InitializeComponent(); this.api = api; this.parentNavigation = parentNavigation; this.login = login; this.openAccount = openAccount; this.toggleLocation = toggleLocation; this.locationEnabled = locationEnabled;
+        location.Text = locationEnabled ? "Desactivar ubicación" : "Activar ubicación";
+        theme.SelectedIndex = Application.Current?.UserAppTheme switch
+        {
+            AppTheme.Light => 1,
+            AppTheme.Dark => 2,
+            _ => 0
+        };
+    }
+    private void ThemeChanged(object sender, EventArgs e)
+    {
+        if (theme.SelectedIndex < 0 || Application.Current is null) return;
+        var choice = theme.SelectedIndex switch { 1 => "Claro", 2 => "Oscuro", _ => "Sistema" };
+        Preferences.Default.Set("ConectaServicios.Tema", choice);
+        Application.Current.UserAppTheme = theme.SelectedIndex switch
+        {
+            1 => AppTheme.Light,
+            2 => AppTheme.Dark,
+            _ => AppTheme.Unspecified
+        };
+    }
+    private async void LocationClicked(object sender, EventArgs e)
+    {
+        if (busy) return;
+        busy = true; location.IsEnabled = false;
+        try
+        {
+            locationEnabled = await toggleLocation();
+            location.Text = locationEnabled ? "Desactivar ubicación" : "Activar ubicación";
+            Ui.Announce(status, locationEnabled ? "Ubicación activada para búsquedas cercanas." : "Ubicación desactivada.");
+        }
+        catch (Exception ex) { Ui.Announce(status, ex.Message, true); }
+        finally { busy = false; location.IsEnabled = true; }
     }
     protected override async void OnAppearing() { base.OnAppearing(); await LoadAsync(); }
     private async Task LoadAsync()
@@ -17,15 +51,25 @@ internal sealed partial class AccountOptionsPage : ContentPage
         if (!api.SignedIn)
         {
             initials.Text = "?"; fullName.Text = "Invitado"; email.Text = "Ingresa o crea una cuenta";
-            addAccount.Text = "Ingresar o agregar cuenta"; configure.Text = "Crear cuenta"; return;
+            photo.IsVisible = false; addAccount.Text = "Ingresar o agregar cuenta"; configure.Text = "Crear cuenta"; return;
         }
         try
         {
             var profile = await api.ReadAsync("api/cuenta");
             var name = $"{profile["nombres"]} {profile["apellidoPaterno"]}".Trim();
             fullName.Text = name; email.Text = profile["correo"]?.ToString();
+            photo.IsVisible = true;
+            accountId = profile["cuentaId"]?.GetValue<int>() ?? 0;
+            profilePhoto.Source = ImageSource.FromUri(new Uri(api.ImageUrl("cuentas", accountId) + "?v=" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+            profilePhoto.IsVisible = true;
             initials.Text = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => char.ToUpperInvariant(part[0])));
         }
+        catch (Exception ex) { Ui.Announce(status, ex.Message, true); }
+    }
+    private int accountId;
+    private async void PhotoClicked(object sender, EventArgs e)
+    {
+        try { if (accountId > 0) { await new GestionApp(api, parentNavigation).PickAvatarAsync(accountId); await LoadAsync(); } }
         catch (Exception ex) { Ui.Announce(status, ex.Message, true); }
     }
     private async void CloseClicked(object sender, EventArgs e) => await Navigation.PopModalAsync();

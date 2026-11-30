@@ -1,20 +1,17 @@
-<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="ConectaServicios.Cliente.CatalogCard" x:ClassModifier="internal" Margin="0,0,0,12">
- <Border Padding="0" Stroke="#D5E1E8" StrokeShape="RoundRectangle 16" BackgroundColor="White">
-  <Grid ColumnDefinitions="96,*" ColumnSpacing="12" Padding="12">
-   <Border BackgroundColor="#E8F2F7" StrokeThickness="0" StrokeShape="RoundRectangle 12" WidthRequest="96" HeightRequest="116" VerticalOptions="Start">
-    <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="5">
-     <Label Text="{Binding Symbol}" FontSize="32" TextColor="#175A7A" HorizontalTextAlignment="Center"/>
-     <Label Text="{Binding Kind}" FontSize="11" TextColor="#175A7A" HorizontalTextAlignment="Center"/>
-    </VerticalStackLayout>
-   </Border>
-   <VerticalStackLayout Grid.Column="1" Spacing="5" VerticalOptions="Center">
-    <Label Text="{Binding Category}" FontSize="11" TextColor="#175A7A" FontAttributes="Bold"/>
-    <Label Text="{Binding Title}" FontSize="18" FontAttributes="Bold" MaxLines="2"/>
-    <Label Text="{Binding Subtitle}" FontSize="13" TextColor="#526777" MaxLines="2"/>
-    <Label Text="{Binding Price}" FontSize="19" FontAttributes="Bold" TextColor="#175A7A"/>
-    <Label Text="{Binding Meta}" FontSize="12" TextColor="#526777"/>
-    <Button Text="{Binding Action.Text}" Command="{Binding Action.Command}" SemanticProperties.Description="{Binding Action.Description}" HorizontalOptions="Start" Padding="14,6"/>
-   </VerticalStackLayout>
-  </Grid>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="ConectaServicios.Cliente.CatalogCard" x:ClassModifier="internal" Margin="0,0,0,18">
+ <Border Padding="0" StrokeThickness="0" StrokeShape="RoundRectangle 18" BackgroundColor="{AppThemeBinding Light=White, Dark=#2A2423}">
+  <VerticalStackLayout Spacing="0">
+   <Grid HeightRequest="174" BackgroundColor="{AppThemeBinding Light=#FFE4D4, Dark=#3C2925}">
+    <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="4"><Label Text="{Binding Symbol}" FontSize="42" TextColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}" HorizontalTextAlignment="Center"/><Label Text="{Binding Kind}" FontSize="12" TextColor="{AppThemeBinding Light=#A83B24, Dark=#FFB29B}" HorizontalTextAlignment="Center"/></VerticalStackLayout>
+    <Image Source="{Binding ImageUrl}" Aspect="AspectFill"/>
+   </Grid>
+   <Grid Padding="16,14,16,16" ColumnDefinitions="*,Auto" ColumnSpacing="12" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="5">
+    <Label Text="{Binding Category}" Grid.ColumnSpan="2" FontSize="12" TextColor="{AppThemeBinding Light=#A83B24, Dark=#FFB29B}" FontAttributes="Bold"/>
+    <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Title}" FontSize="19" FontAttributes="Bold" MaxLines="2"/>
+    <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Subtitle}" FontSize="13" TextColor="{AppThemeBinding Light=#70584B, Dark=#D9C5BA}" MaxLines="2"/>
+    <VerticalStackLayout Grid.Row="3" Spacing="3" VerticalOptions="Center"><Label Text="{Binding Price}" FontSize="21" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}"/><Label Text="{Binding Meta}" FontSize="12" TextColor="{AppThemeBinding Light=#70584B, Dark=#D9C5BA}"/></VerticalStackLayout>
+    <Button Grid.Row="3" Grid.Column="1" Text="{Binding Action.Text}" Command="{Binding Action.Command}" SemanticProperties.Description="{Binding Action.Description}" VerticalOptions="End" Padding="12,6"/>
+   </Grid>
+  </VerticalStackLayout>
  </Border>
 </ContentView>

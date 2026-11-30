@@ -61,6 +61,20 @@ public sealed partial class ApiClient
     private DateTimeOffset expiry;
 
     public bool SignedIn => token != null && DateTimeOffset.UtcNow < expiry;
+    internal string ImageUrl(string kind, int id) => new Uri(GetEndpoint(), $"api/imagenes/{kind}/{id}").AbsoluteUri;
+
+    internal async Task UploadImageAsync(string kind, int id, FileResult file)
+    {
+        if (!SignedIn) throw new InvalidOperationException("Inicia sesión para subir imágenes.");
+        await using var stream = await file.OpenReadAsync();
+        using var form = new MultipartFormDataContent();
+        using var content = new StreamContent(stream);
+        form.Add(content, "archivo", file.FileName);
+        using var request = new HttpRequestMessage(HttpMethod.Put, ImageUrl(kind, id)) { Content = form };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var response = await http.SendAsync(request);
+        if (!response.IsSuccessStatusCode) throw new InvalidOperationException(await response.Content.ReadAsStringAsync());
+    }
     internal int SessionVersion { get; private set; }
 
     public void SignOut()
@@ -160,12 +174,18 @@ public sealed partial class ApiClient
 #endif
     }
 
-    private async Task<T> RequestAsync<T>(HttpMethod method, string path, object? body = null,
-        bool authenticated = false, CancellationToken ct = default)
+    private Uri GetEndpoint()
     {
         if (!Uri.TryCreate(endpoint.TrimEnd('/') + "/", UriKind.Absolute, out var address) ||
             !IsAllowedEndpoint(address))
             throw new InvalidOperationException(InvalidEndpointMessage);
+        return address;
+    }
+
+    private async Task<T> RequestAsync<T>(HttpMethod method, string path, object? body = null,
+        bool authenticated = false, CancellationToken ct = default)
+    {
+        var address = GetEndpoint();
         using var request = new HttpRequestMessage(method, new Uri(address, path));
         var requestToken = token;
         if (authenticated)

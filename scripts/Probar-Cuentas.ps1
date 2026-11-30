@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string] $Servidor = '.\SQLEXPRESS')
+param([string] $Servidor = 'localhost')
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Net.Http
