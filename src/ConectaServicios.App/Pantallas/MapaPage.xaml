@@ -1,4 +1,4 @@
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="ConectaServicios.Cliente.MapaPage" x:ClassModifier="internal" Title="Mapa del catálogo">
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.MapaPage" x:ClassModifier="internal" Title="Mapa del catálogo">
  <Grid Padding="16,10" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
   <VerticalStackLayout Spacing="6">
    <Label Text="Ubicaciones del catálogo" Style="{StaticResource Heading}"/>
@@ -6,7 +6,7 @@
    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6"><Entry x:Name="query" MaxLength="150" Placeholder="Buscar servicio, producto o negocio" ReturnType="Search"/><Button Grid.Column="1" Text="Buscar" Clicked="SearchClicked"/></Grid>
    <Picker x:Name="radius" Title="Radio de búsqueda" WidthRequest="105" HorizontalOptions="End" SelectedIndexChanged="RadiusChanged"><Picker.Items><x:String>100 m</x:String><x:String>500 m</x:String><x:String>1 km</x:String><x:String>5 km</x:String></Picker.Items></Picker>
    <Label x:Name="locationStatus" Text="La ubicación se activa desde las opciones de cuenta." FontSize="12"/>
-   <Picker x:Name="selection" Title="Selecciona un resultado" ItemDisplayBinding="{Binding Display}" SelectedIndexChanged="SelectionChanged"/>
+   <Picker x:Name="selection" Title="Selecciona un resultado" ItemDisplayBinding="{Binding Display, x:DataType=local:MapLocation}" SelectedIndexChanged="SelectionChanged"/>
   </VerticalStackLayout>
   <Label x:Name="status" Grid.Row="1"/>
   <WebView x:Name="map" Grid.Row="2" MinimumHeightRequest="180" Navigated="MapNavigated"/>

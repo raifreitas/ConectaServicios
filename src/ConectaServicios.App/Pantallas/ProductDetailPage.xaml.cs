@@ -1,5 +1,7 @@
 namespace ConectaServicios.Cliente;
 
+internal sealed record RelatedProduct(string Nombre, string PriceText, Command Open);
+
 internal sealed partial class ProductDetailPage : ContentPage
 {
     private readonly ApiClient api;
@@ -39,5 +41,4 @@ internal sealed partial class ProductDetailPage : ContentPage
         await DisplayAlertAsync("Carrito",$"{product.Nombre} se agregó. Tienes {cart.Count} producto(s) en el carrito.","Seguir viendo");
     }
     private async void CartClicked(object sender,EventArgs e) => await Navigation.PushAsync(new CartPage(api,cart,() => { onOrdered(); return Task.CompletedTask; }));
-    private sealed record RelatedProduct(string Nombre,string PriceText,Command Open);
 }

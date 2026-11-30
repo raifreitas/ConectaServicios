@@ -1,4 +1,4 @@
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="ConectaServicios.Cliente.ProductDetailPage" x:ClassModifier="internal" Title="Producto">
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.ProductDetailPage" x:ClassModifier="internal" Title="Producto">
  <Grid RowDefinitions="*,Auto">
   <ScrollView><VerticalStackLayout Spacing="0">
    <Grid BackgroundColor="{AppThemeBinding Light=#FFE4D4, Dark=#3C2925}" HeightRequest="230"><Label Text="◇" FontSize="82" TextColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}" HorizontalOptions="Center" VerticalOptions="Center"/><Image x:Name="productPhoto" Aspect="AspectFill"/></Grid>
@@ -16,7 +16,7 @@
     <Label x:Name="description" FontSize="15"/>
     <Label x:Name="status" IsVisible="False"/>
     <Label Text="Más productos de este negocio" FontSize="20" FontAttributes="Bold" Margin="0,14,0,0"/>
-    <CollectionView x:Name="related" SelectionMode="None" HeightRequest="210"><CollectionView.ItemTemplate><DataTemplate><Grid ColumnDefinitions="*,Auto" Padding="0,7"><VerticalStackLayout><Label Text="{Binding Nombre}" FontAttributes="Bold" MaxLines="2"/><Label Text="{Binding PriceText}" TextColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}"/></VerticalStackLayout><Button Grid.Column="1" Text="Ver" Command="{Binding Open}" Style="{StaticResource Secondary}"/></Grid></DataTemplate></CollectionView.ItemTemplate></CollectionView>
+    <CollectionView x:Name="related" SelectionMode="None" HeightRequest="210"><CollectionView.ItemTemplate><DataTemplate x:DataType="local:RelatedProduct"><Grid ColumnDefinitions="*,Auto" Padding="0,7"><VerticalStackLayout><Label Text="{Binding Nombre}" FontAttributes="Bold" MaxLines="2"/><Label Text="{Binding PriceText}" TextColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}"/></VerticalStackLayout><Button Grid.Column="1" Text="Ver" Command="{Binding Open}" Style="{StaticResource Secondary}"/></Grid></DataTemplate></CollectionView.ItemTemplate></CollectionView>
    </VerticalStackLayout>
   </VerticalStackLayout></ScrollView>
   <Grid Grid.Row="1" Padding="16,10" BackgroundColor="{AppThemeBinding Light=White, Dark=#2A2423}" ColumnDefinitions="*,*" ColumnSpacing="8"><Button x:Name="order" Text="Agregar al carrito" Clicked="OrderClicked"/><Button Grid.Column="1" Text="Ver carrito" Clicked="CartClicked" Style="{StaticResource Secondary}"/></Grid>

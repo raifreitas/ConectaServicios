@@ -1,10 +1,10 @@
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="ConectaServicios.Cliente.CartCheckoutPage" x:ClassModifier="internal" Title="Confirmar productos">
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.CartCheckoutPage" x:ClassModifier="internal" Title="Confirmar productos">
  <ScrollView><VerticalStackLayout Padding="20" Spacing="14" MaximumWidthRequest="680">
   <Label Text="Confirmar productos" Style="{StaticResource Heading}"/>
   <Label x:Name="summary" FontSize="16"/>
   <Label Text="¿Cómo los recibirás?" FontAttributes="Bold"/>
   <Picker x:Name="delivery" Title="Elige recojo o entrega" SelectedIndexChanged="DeliveryChanged"><Picker.Items><x:String>Recojo en local</x:String><x:String>Entrega a domicilio</x:String></Picker.Items></Picker>
-  <Picker x:Name="destination" Title="Elige una sede o dirección" ItemDisplayBinding="{Binding Display}"/>
+  <Picker x:Name="destination" Title="Elige una sede o dirección" ItemDisplayBinding="{Binding Display, x:DataType=local:CartDestination}"/>
   <Button x:Name="newAddress" Text="Gestionar mis direcciones" Clicked="AddressClicked" Style="{StaticResource Secondary}" IsVisible="False"/>
   <Label Text="El importe mostrado corresponde a los productos. El negocio confirmará las condiciones de entrega; no se cobra un envío no indicado." FontSize="12"/>
   <Label x:Name="status" IsVisible="False"/>

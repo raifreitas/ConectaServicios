@@ -1,5 +1,7 @@
 namespace ConectaServicios.Cliente;
 
+internal sealed record CollectionContent(string Title, string Notice, CardAction[] Actions);
+
 internal sealed partial class CollectionPage : ContentPage
 {
     private readonly Func<CancellationToken, Task<CardData[]>> load;
@@ -7,7 +9,7 @@ internal sealed partial class CollectionPage : ContentPage
     internal CollectionPage(string title, Func<CancellationToken, Task<CardData[]>> load, string notice = "", params CardAction[] actions)
     {
         InitializeComponent(); Title = title; this.load = load;
-        BindingContext = new { Title = title, Notice = notice, Actions = actions };
+        BindingContext = new CollectionContent(title, notice, actions);
     }
     protected override async void OnAppearing() { base.OnAppearing(); await ReloadAsync(); }
     protected override void OnDisappearing() { lifetime?.Cancel(); base.OnDisappearing(); }

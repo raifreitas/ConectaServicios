@@ -2,6 +2,8 @@ using System.Text.Json.Nodes;
 
 namespace ConectaServicios.Cliente;
 
+internal sealed record CartDestination(int Id, string Display);
+
 internal sealed partial class CartCheckoutPage : ContentPage
 {
     private readonly ApiClient api;
@@ -9,7 +11,6 @@ internal sealed partial class CartCheckoutPage : ContentPage
     private readonly int businessId;
     private readonly Func<Task> onOrdered;
     private OrderRequest? submission;
-    private sealed record Destination(int Id,string Display);
     internal CartCheckoutPage(ApiClient api,ShoppingCart cart,int businessId,Func<Task> onOrdered)
     { InitializeComponent(); this.api=api; this.cart=cart; this.businessId=businessId; this.onOrdered=onOrdered; RefreshSummary(); }
     protected override async void OnAppearing() { base.OnAppearing(); await LoadDestinationsAsync(); }
@@ -28,16 +29,16 @@ internal sealed partial class CartCheckoutPage : ContentPage
         if(delivery.SelectedIndex<0) return;
         try
         {
-            Destination[] choices;
+            CartDestination[] choices;
             if(delivery.SelectedIndex==1)
             {
                 var addresses=await api.ReadAsync("api/cuenta/direcciones");
-                choices=addresses.AsArray().Select(x=>new Destination(x!["direccionId"]!.GetValue<int>(),x["linea"]?.ToString() ?? "Dirección" )).ToArray();
+                choices=addresses.AsArray().Select(x=>new CartDestination(x!["direccionId"]!.GetValue<int>(),x["linea"]?.ToString() ?? "Dirección" )).ToArray();
             }
             else
             {
                 var sites=await api.ReadAsync($"api/catalogo/negocios/{businessId}/sedes-recojo",authenticated:false);
-                choices=sites.AsArray().Select(x=>new Destination(x!["sedeId"]!.GetValue<int>(),
+                choices=sites.AsArray().Select(x=>new CartDestination(x!["sedeId"]!.GetValue<int>(),
                     $"{x["nombre"]} · {x["direccion"]}")).ToArray();
             }
             destination.ItemsSource=choices;
@@ -48,7 +49,7 @@ internal sealed partial class CartCheckoutPage : ContentPage
     }
     private async void ConfirmClicked(object sender,EventArgs e)
     {
-        if(destination.SelectedItem is not Destination chosen || delivery.SelectedIndex<0) { Ui.Announce(status,"Elige cómo recibirás los productos y una ubicación."); return; }
+        if(destination.SelectedItem is not CartDestination chosen || delivery.SelectedIndex<0) { Ui.Announce(status,"Elige cómo recibirás los productos y una ubicación."); return; }
         confirm.IsEnabled=false;
         try
         {

@@ -3,6 +3,8 @@ using System.Text.Json;
 
 namespace ConectaServicios.Cliente;
 
+internal sealed record SearchSuggestion(string Display, string Query);
+
 internal sealed partial class HomePage : ContentPage
 {
     private enum HomeView { Services, Products, Bookings, Orders }
@@ -33,7 +35,6 @@ internal sealed partial class HomePage : ContentPage
     private CancellationTokenSource? suggestionRequest;
     private Location? nearbyLocation;
     private readonly int[] nearbyRadii=[100,500,1000,5000];
-    private sealed record SearchSuggestion(string Display, string Query);
 
     private CatalogState CurrentCatalog => activeView == HomeView.Products ? productCatalog : serviceCatalog;
     private bool IsPersonalView => activeView is HomeView.Bookings or HomeView.Orders;

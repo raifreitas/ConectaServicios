@@ -1,4 +1,4 @@
-<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="ConectaServicios.Cliente.CatalogCard" x:ClassModifier="internal" Margin="0,0,0,18">
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:DataType="local:CatalogCardData" x:Class="ConectaServicios.Cliente.CatalogCard" x:ClassModifier="internal" Margin="0,0,0,18">
  <Border Padding="0" StrokeThickness="0" StrokeShape="RoundRectangle 18" BackgroundColor="{AppThemeBinding Light=White, Dark=#2A2423}">
   <VerticalStackLayout Spacing="0">
    <Grid HeightRequest="174" BackgroundColor="{AppThemeBinding Light=#FFE4D4, Dark=#3C2925}">
