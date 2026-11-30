@@ -1,6 +1,6 @@
 # Plan y seguimiento de la API
 
-Última actualización del seguimiento, 28 de noviembre de 2026.
+Última actualización del seguimiento, 30 de noviembre de 2026.
 
 ## Estado actual
 
@@ -8,7 +8,7 @@
 - Sprint siguiente: ninguno pendiente del alcance API acordado.
 - Sprint en ejecución: ampliación de la app por roles, migración a XAML y búsqueda con mapa (autorizada el 29 de noviembre de 2026).
 - Sprints terminados: 1 a 10; pagos y comprobantes con la simulación local autorizada.
-- Próximo paso: completar y verificar la ampliación MAUI acordada; integraciones comerciales reales continúan fuera de alcance.
+- Próximo paso de la ampliación: revisar el carrito visual y los formularios nuevos de gestión. La migración 009 y la búsqueda del mapa se verificaron primero por separado.
 
 ## Base ya implementada
 
@@ -91,6 +91,13 @@ El 25 de noviembre el propietario rechazó las reglas adicionales propuestas por
 - Pruebas: primer intento bloqueado por política de scripts; segundo con Windows PowerShell 5 interpretó mal UTF-8. Con PowerShell 7 (`pwsh -NoProfile -ExecutionPolicy Bypass`) pasaron los grupos de API/empleados previos al mapa y cuatro grupos del mapa: validaciones, coordenadas/asociación sin duplicación, proyección comercial y ausencia de coordenadas. La corrida no terminó: el fixture de `scripts/Casos-Mapa.ps1` intentó poner `Activa=0` en una sede principal y SQL rechazó correctamente `CK_Sede_PrincipalActiva`. Corregir el fixture creando/seleccionando una sede secundaria o cambiando coherentemente la principal, luego repetir el ciclo. Evidencia: `artifacts/ampliacion-app-pruebas.log` y `artifacts/ciclo-api.log`.
 - Interrupción: el usuario detuvo Computer Use con Escape durante la apertura del mapa. No se realizaron más acciones de UI. La API iniciada para inspección usa la base principal solo para lecturas, en `http://localhost:5143`; su PID y logs están en `artifacts/ampliacion-api-ui.*`. No se aplicaron migraciones ni escrituras de negocio a la base principal durante este trabajo.
 - Punto exacto de continuación: corregir el fixture del mapa; recompilar textos UTF-8; revisar flujos de formularios y navegación (incluidos errores, permisos, respuestas 204 y versiones concurrentes), estado actualizado de detalles de reserva tras guardar, consulta pública de turnos sin sesión, paginación administrativa y acceso a pagos desde Mi cuenta; elaborar el inventario exacto de operaciones con evidencia. Revisar/remover constructores de controles sin uso en `Ui.cs`/`RecordRow.cs`. Completar pruebas y QA visual antes de declarar cumplimiento. No se hicieron commit ni push.
+
+#### Migración 009 y búsqueda del mapa verificadas el 30 de noviembre de 2026
+
+- `009_entrega_productos.sql` separa con `GO` el alta de las cuatro columnas y la creación del CHECK. Ambos lotes pertenecen a la misma transacción. Una base temporal nueva completó los 43 grupos de `Probar-CicloCompleto.ps1 -Empleados`. La reaplicación en otra base temporal conservó el CHECK y la clave foránea de recojo habilitados y validados.
+- `GET /api/catalogo/mapa` devuelve 200 y una página vacía cuando se omiten `latitud`, `longitud` y `radioMetros`. Con una ubicación incompleta o inválida devuelve 400 con detalle. Una ubicación válida mantiene la búsqueda por distancia. SQL Server calcula la distancia solo para sedes con coordenadas. El fixture de inactivación usa una sede secundaria.
+- Dos corridas de `Probar-CicloCompleto.ps1 -Empleados -Mapa` pasaron 55 grupos cada una. Cuentas pasó 20, Direcciones y Negocios 13, y Servicios 21. Dos corridas de Reservas confirmaron 201/409 por turno compartido. La solución compiló en una copia aislada con 0 errores y 0 advertencias. Swagger y OpenAPI respondieron 200 y las 85 operaciones conservaron sus contratos.
+- Tras las pruebas temporales se aplicó 009 en `ConectaServicios_Demo` con `Actualizar-Base.ps1`. El respaldo `ConectaServicios_Demo_pre009_20261130_110251_366.bak` se creó con `COPY_ONLY` y `CHECKSUM` y se comprobó con `RESTORE VERIFYONLY`. Las 31 tablas conservaron el conteo y el SHA-256 de los datos previos, incluido el seed 006. El CHECK de entrega y la clave foránea de recojo quedaron habilitados y validados. Evidencia en `artifacts/correccion-009-mapa/`.
 
 ### Sprint 1 completado
 

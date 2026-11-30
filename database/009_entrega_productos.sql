@@ -7,6 +7,10 @@ BEGIN
         DireccionEntrega nvarchar(250) NULL,
         DireccionEntregaId int NULL,
         SedeRecojoId int NULL REFERENCES dbo.Sede(SedeId);
+END;
+GO
+IF OBJECT_ID(N'dbo.CK_ReservaProducto_Entrega', N'C') IS NULL
+BEGIN
     ALTER TABLE dbo.ReservaProducto ADD CONSTRAINT CK_ReservaProducto_Entrega CHECK
         ((ModalidadEntrega IS NULL AND DireccionEntrega IS NULL AND DireccionEntregaId IS NULL AND SedeRecojoId IS NULL)
         OR (ModalidadEntrega='DOMICILIO' AND DireccionEntrega IS NOT NULL AND DireccionEntregaId IS NOT NULL AND SedeRecojoId IS NULL)
