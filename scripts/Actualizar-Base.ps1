@@ -1,0 +1,57 @@
+[CmdletBinding()]
+param(
+    [string] $Servidor = '.\SQLEXPRESS',
+    [ValidatePattern('^[A-Za-z][A-Za-z0-9_]{0,100}$')]
+    [string] $Nombre = 'ConectaServicios_Demo'
+)
+
+$ErrorActionPreference='Stop'
+$sqlcmd=(Get-Command sqlcmd -ErrorAction Stop).Source
+$options=@('-S',$Servidor,'-E','-C','-I','-b','-l','10','-f','65001')
+$consultaPendiente=@'
+SET NOCOUNT ON;
+SELECT CASE
+    WHEN NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'ConectaServicios.Ciclo.v1') THEN '005'
+    WHEN NOT EXISTS (SELECT 1 FROM sys.check_constraints
+         WHERE parent_object_id=OBJECT_ID(N'dbo.Cuenta') AND name=N'CK_Cuenta_ContrasenaHash_NoVacio'
+           AND is_disabled=0 AND is_not_trusted=0) THEN '007'
+    WHEN NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'ConectaServicios.Empleados.v1') THEN '008'
+    ELSE '' END;
+'@
+$pendiente=& $sqlcmd @options -d $Nombre -h -1 -W -Q $consultaPendiente
+if ($LASTEXITCODE -ne 0) { throw 'No se pudo consultar la base.' }
+$version=($pendiente -join '').Trim()
+if ($version) {
+    $sufijo=Get-Date -Format 'yyyyMMdd_HHmmss_fff'
+    $backupSql=@"
+SET NOCOUNT ON;
+DECLARE @folder nvarchar(4000)=CONVERT(nvarchar(4000),SERVERPROPERTY('InstanceDefaultBackupPath'));
+IF @folder IS NULL THROW 51005,N'No se encuentra la carpeta de respaldo de SQL Server.',1;
+DECLARE @archivo nvarchar(4000)=@folder+CASE WHEN RIGHT(@folder,1) IN ('\','/') THEN '' ELSE '\' END+N'${Nombre}_pre${version}_${sufijo}.bak';
+BACKUP DATABASE [$Nombre] TO DISK=@archivo WITH COPY_ONLY,CHECKSUM;
+RESTORE VERIFYONLY FROM DISK=@archivo WITH CHECKSUM;
+SELECT @archivo AS Respaldo;
+"@
+    & $sqlcmd @options -d master -W -Q $backupSql
+    if ($LASTEXITCODE -ne 0) { throw 'Falló el respaldo o su verificación; no se aplica la migración.' }
+}
+$databaseFolder=Join-Path (Split-Path $PSScriptRoot -Parent) 'database'
+foreach ($migration in @('005_ciclo_completo.sql','007_cuenta_hash_no_vacio.sql','008_empleados_negocio.sql')) {
+    & $sqlcmd @options -d $Nombre -i (Join-Path $databaseFolder $migration)
+    if ($LASTEXITCODE -ne 0) { throw "Falló $migration. Revise el mensaje de SQL Server." }
+}
+$comprobar=@'
+SET NOCOUNT ON;
+DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS;
+IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'ConectaServicios.Empleados.v1')
+   OR OBJECT_ID(N'dbo.EmpleadoNegocio',N'U') IS NULL
+   OR OBJECT_ID(N'dbo.HistorialEmpleadoNegocio',N'U') IS NULL
+    THROW 51005,N'El esquema de empleados no quedó aplicado.',1;
+SELECT name,CONVERT(int,value) AS Aplicada FROM sys.extended_properties
+WHERE class=0 AND name IN (N'ConectaServicios.Ciclo.v1',N'ConectaServicios.Empleados.v1');
+SELECT name,is_disabled,is_not_trusted FROM sys.check_constraints
+WHERE parent_object_id=OBJECT_ID(N'dbo.Cuenta') AND name=N'CK_Cuenta_ContrasenaHash_NoVacio';
+'@
+& $sqlcmd @options -d $Nombre -Q $comprobar
+if ($LASTEXITCODE -ne 0) { throw 'Falló la comprobación posterior.' }
+Write-Host "Base $Nombre actualizada conservando los datos existentes."

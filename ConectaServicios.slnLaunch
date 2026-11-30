@@ -1,0 +1,17 @@
+[
+  {
+    "Name": "ConectaServicios completo",
+    "Projects": [
+      {
+        "Path": "src\\ConectaServicios.Api\\ConectaServicios.Api.csproj",
+        "Action": "Start",
+        "DebugTarget": "http"
+      },
+      {
+        "Path": "src\\ConectaServicios.App\\ConectaServicios.App.csproj",
+        "Action": "Start",
+        "DebugTarget": "ConectaServicios.App"
+      }
+    ]
+  }
+]

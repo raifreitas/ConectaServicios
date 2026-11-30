@@ -1,0 +1,372 @@
+# Plan y seguimiento de la API
+
+Última actualización del seguimiento, 28 de noviembre de 2026.
+
+## Estado actual
+
+- Plan aprobado por el usuario.
+- Sprint siguiente: ninguno pendiente del alcance API acordado.
+- Sprint en ejecución: ninguno.
+- Sprints terminados: 1 a 10; pagos y comprobantes con la simulación local autorizada.
+- Próximo paso: demostración y revisión manual por el propietario desde Swagger. Nuevas pantallas MAUI e integraciones reales requieren un alcance posterior.
+
+## Base ya implementada
+
+La API cubre cuentas, permisos, negocios, sedes, servicios, profesionales, agenda, reservas en local/domicilio, valoraciones, productos con stock y pagos/comprobantes simulados. SQL Server contiene 29 tablas tras 005_ciclo_completo.sql. La base principal es ConectaServicios_Demo en .\SQLEXPRESS y ya está actualizada.
+
+La normalización y el recorrido inicial fueron trabajo previo. La implementación y evidencia actual se detallan en el seguimiento y en [Sprints-04-10-Entrega.md](Entregas/Sprints-04-10-Entrega.md). No confundir pagos/comprobantes simulados con integraciones comerciales reales.
+
+## Reglas acordadas
+
+1. El cliente selecciona servicio, profesional y turno exacto entre los libres.
+2. La agenda muestra turnos libres, pendientes y confirmados sin revelar datos de otros clientes.
+3. La solicitud queda PENDIENTE y bloquea provisionalmente el turno.
+4. La cuenta del prestador dueño del negocio acepta o rechaza la solicitud.
+5. La aceptación conserva el profesional y turno elegidos por el cliente.
+6. Rechazo o cancelación liberan el turno para otra reserva y conservan la reserva anterior y su historial.
+7. El horario del profesional es fijo y cada turno debe coincidir con la duración del servicio.
+8. Reservar productos con stock suficiente es automático y descuenta existencias en la misma transacción que registra la reserva.
+9. Pagos y comprobantes forman parte del alcance aprobado.
+10. Pruebas y documentación acompañan cada sprint. El último valida el sistema completo.
+
+## Sprints
+
+Los sprints 1 a 10 están implementados y verificados con el alcance acordado. Los criterios siguientes se comprobaron mediante pruebas reproducibles.
+
+| Sprint | Alcance | Criterio de aceptación |
+| --- | --- | --- |
+| 1. Cuentas y permisos | Cuenta, Cliente, Prestador y Administrador. Consulta y edición del perfil, alta de prestador independiente o empresa, acceso por perfil y asignación interna autorizada de administradores. | Una cuenta puede ser cliente y prestador. Las operaciones y recursos ajenos están protegidos por permisos. |
+| 2. Direcciones, negocios y sedes | Departamento, Provincia, Distrito, Direccion, Negocio, Sede y dirección predeterminada de Cliente. Crear negocio con primera sede y administrar sedes y estados. | El prestador crea su negocio operativo y administra sus sedes. Un negocio activo mantiene al menos una sede activa y se protege la propiedad de las direcciones. |
+| 3. Servicios y categorías | Categoria y Servicio. Publicar, modificar y desactivar servicios con precio, duración y domicilio. Detalle, filtros y paginación del catálogo. | Los servicios publicados aparecen en el catálogo. Se rechazan categorías incompatibles y cambios que invaliden reservas comprometidas. |
+| 4. Profesionales y agenda | Profesional, ProfesionalServicio, Horario y Turno. Profesionales con o sin cuenta, servicios asignados, horarios fijos, vigencias, generación y bloqueo de turnos. | La agenda muestra libres y ocupados. El cliente selecciona un profesional y turno libre. Se protegen los intervalos y las asociaciones entre negocios. |
+| 5. Solicitudes, aceptación y cancelaciones | Reserva, ReservaDomicilio, EstadoReserva e HistorialEstadoReserva. Gestión por prestador, aceptación, rechazo, cancelación, historial y domicilio. Concurrencia con Version. | La solicitud ocupa el turno y el prestador acepta ese mismo turno. Rechazo o cancelación lo liberan. Quedan registrados actor y motivo. Las solicitudes simultáneas no duplican ocupación y el domicilio se guarda atómicamente. |
+| 6. Valoraciones | Valoracion y Reserva. Alta de calificación y comentario, consulta y promedios por servicio o negocio. | El titular registra una valoración de 1 a 5 por reserva atendida. |
+| 7. Productos y reservas con stock | Producto, Categoria y Negocio. Nuevas estructuras de reserva de productos y detalle con cliente, cantidad, precio y estado. Administración del catálogo, stock y cancelación. | La reserva se acepta automáticamente con stock suficiente. El descuento es atómico y no produce existencias negativas. La devolución por cancelación se realiza una sola vez cuando corresponda. |
+| 8. Pagos | Simulación local autorizada, intentos de servicios y productos, eventos autenticados, estados y reembolso explícito. | Las notificaciones de prueba repetidas no duplican efectos. Los intentos son trazables para ambos tipos de reserva. No procesa dinero real. |
+| 9. Comprobantes | Emisión local simulada, numeración, consulta privada, datos del emisor/receptor y reintentos. | Un pago aprobado permite generar un documento marcado sin validez tributaria, con numeración segura y sin duplicación. |
+| 10. Validación y entrega integral | Recorridos completos, permisos, concurrencia, rendimiento, errores, OpenAPI, salud y configuración de despliegue. | El sistema se demuestra con datos nuevos mediante instrucciones reproducibles y comprobaciones integrales. |
+
+## Decisiones de implementación y límites
+
+- Se mantienen solicitudes pendientes hasta una decisión explícita. No hay vencimiento a los 30 minutos.
+- Titular o prestador dueño pueden cancelar una reserva de servicio pendiente o confirmada indicando motivo. Solo el dueño acepta, rechaza o registra atención. No hay plazos ni porcentajes de penalización configurados.
+- La cancelación de productos restituye únicamente las unidades descontadas por ese pedido, una sola vez, conforme al criterio original del sprint 7. La cancelación no genera automáticamente reembolsos de dinero.
+- El reembolso local es completo, explícito y lo registra el prestador. No se incorporó una política porcentual del compañero.
+- Generar turnos requiere elegir servicio y rango de fechas dentro del horario fijo. Los intervalos avanzan exactamente la duración del servicio; los solapamientos existentes se omiten. No se impone una parrilla de 15 minutos. Para duraciones diferentes se publican intervalos no solapados.
+- Se simulan pagos y emisión por elección del propietario. Integraciones reales con pasarelas y emisión tributaria quedan fuera de esta presentación.
+
+El alcance de productos comprende catálogo, existencias globales, reserva y marcado simple de entrega por el prestador. Inventario por sede y logística de reparto quedan fuera de este alcance.
+
+El 25 de noviembre el propietario rechazó las reglas adicionales propuestas por el compañero. El desarrollo sigue las reglas originales de este documento. Por elección explícita e independiente del propietario, pagos y comprobantes se implementarán mediante simulación local para la presentación. Las solicitudes pendientes permanecen hasta una decisión explícita y los turnos se generan según la duración del servicio.
+
+## Seguimiento de ejecución
+
+### Sprint 1 completado
+
+- Consulta y edición del perfil propio con validación y unicidad de correo.
+- Alta y edición de prestador independiente o empresa y coexistencia con Cliente.
+- Login de cuentas activas con cualquier perfil y habilitación de Cliente para cuentas existentes.
+- Políticas de cuenta activa, cliente, prestador y administrador comprobadas en SQL Server por petición.
+- Asignación interna autorizada de administradores con cuenta asignadora y script local para inicializar el primero.
+- Contrato OpenAPI y ejemplo Cuentas.http para ejecutar solicitudes en Visual Studio.
+- Probar-Cuentas.ps1 terminó con 17 grupos de comprobaciones satisfactorios.
+- Probar-Reservas.ps1 verificó la regresión de reservas, concurrencia y privacidad.
+- Compilación de API y MAUI completa con cero errores y cero advertencias.
+
+La guía y la evidencia están en [Sprint-01-Cuentas.md](Entregas/Sprint-01-Cuentas.md). Se decidió validar los perfiles contra la base en cada solicitud y usar una inicialización local explícita para el primer administrador. Los cambios utilizan el esquema existente. El primer administrador de la base principal requiere seleccionar la cuenta que ocupará ese rol. Las pruebas de administración se completaron en una base temporal.
+
+### Sprint 2 completado e integrado
+
+- Consulta jerárquica de departamentos, provincias y distritos.
+- Alta, edición, eliminación y selección de dirección predeterminada propia.
+- Creación de negocio junto con su primera sede activa y principal en una transacción.
+- Administración de negocios y sedes por propietario, con estados y cambio de sede principal.
+- Protección transaccional de la última sede activa, incluso ante desactivaciones simultáneas.
+- OpenAPI y ejemplos en DireccionesNegocios.http.
+- Probar-Direcciones-Negocios.ps1 pasó 11 grupos de comprobaciones.
+
+### Sprint 3 completado e integrado
+
+- Administración autorizada de categorías y protección de su ámbito y referencias.
+- Alta, edición y desactivación de servicios del negocio propietario.
+- Protección de duración, desactivación y retirada de atención a domicilio para reservas comprometidas.
+- Detalle público, filtros por negocio, categoría y precio, y catálogo paginado.
+- MAUI adaptado al nuevo contrato con navegación entre páginas.
+- Precios de servicios entre 0.01 y 99999999.99, y filtros entre 0 y 99999999.99, con hasta dos decimales.
+- Probar-Servicios.ps1 pasó 18 grupos, incluidos dos casos adicionales por cada fallo corregido.
+
+| Caso nuevo | Resultado comprobado |
+| --- | --- |
+| Precios 1/2 | Alta y edición con 100000000 responden 400. Ambas aceptan 99999999.99 y el rechazo conserva los datos previos. |
+| Precios 2/2 | Filtros precioMin y precioMax excesivos responden 400. Consultas en cero y en el límite superior responden 200 con resultados correctos. |
+| Domicilio 1/2 | Una reserva domiciliaria PENDIENTE impide retirar esa modalidad con 409. La edición rechazada conserva el precio y la modalidad del servicio. |
+| Domicilio 2/2 | Una reserva CONFIRMADA también impide retirarla. Al pasar a CANCELADA, el cambio responde 200 y se conservan la reserva, su precio acordado y los tres eventos históricos. |
+
+La agenda, el domicilio y los cambios de estado de estas pruebas se preparan mediante SQL en la base temporal, porque sus flujos públicos corresponden a los sprints 4 y 5. La edición del servicio y las validaciones de precios se prueban por HTTP.
+
+La integración incorpora los módulos y pruebas del compañero, sus cambios de catálogo y MAUI, y las correcciones. Utiliza el esquema existente. Regresiones verificadas antes de integrar, cuentas con 17 grupos, direcciones con 11, servicios con 18 y reservas con exclusividad 201/409 y privacidad. La prueba de servicios se repitió desde el proyecto original integrado. API y MAUI compilaron correctamente.
+
+Al iniciar cada sprint, desglosar aquí sus tareas y actualizar el estado durante el trabajo.
+
+### Sprints 4 a 10 completados
+
+- Sprint 4: profesionales con/sin cuenta, asignaciones, horarios fijos sin solapamientos, turnos de duración exacta, bloqueo y consulta pública de ocupación. MAUI muestra libres y ocupados y permite solicitar solo libres.
+- Sprint 5: creación domiciliaria atómica, gestión por propietario, confirmación/rechazo/cancelación, versiones e historial con actor y motivo. Índice único filtrado libera el turno conservando las reservas anteriores.
+- Sprint 6: valoración única de una reserva atendida por su titular, consulta pública y promedio sin identidad del cliente.
+- Sprint 7: catálogo de productos, pedidos con detalle y precio histórico, stock transaccional, clave de operación, entrega y cancelación idempotente.
+- Sprint 8: pago simulado por servicio/producto, cálculo del monto desde la reserva, intentos, aprobación/rechazo, eventos repetibles y reembolso total explícito.
+- Sprint 9: comprobante local con aviso visible sin validez tributaria, numeración por emisor/serie protegida en transacción y consulta privada.
+- Evidencia: `Probar-CicloCompleto.ps1` pasó 14 grupos (dos por sprint 4 a 10); incluye concurrencia de reservas, stock y comprobantes, privacidad, salud y desactivación de simulación. OpenAPI expone 76 operaciones. Una muestra de 20 consultas de agenda promedió 4,9 ms en este equipo; no constituye una prueba de carga de producción.
+- Sprint 10 cerrado: regresiones de cuentas (17), direcciones/negocios (11), servicios (18) y reservas iniciales satisfactorias. API y MAUI compilan con cero errores y advertencias. Base principal respaldada con COPY_ONLY/CHECKSUM, respaldo verificado y migración 005 aplicada/repetida sin duplicar estructuras. DBCC CHECKDB sin errores; 29 tablas, cero restricciones no confiables, cero solapamientos y cero turnos fuera de horario. API sobre base principal respondió 200 en salud y Swagger, esquema 005 y catálogo de dos servicios.
+- Entrega y demostración documentadas en [Sprints-04-10-Entrega.md](Entregas/Sprints-04-10-Entrega.md). Ninguna implementación de sprint permanece pendiente dentro de la simulación autorizada. MAUI no incluye aún pantallas para todas las operaciones de administración, productos y cobro: esas funciones se presentan desde Swagger.
+
+| Fecha | Cambio | Evidencia o punto de continuación |
+| --- | --- | --- |
+| 2026-11-23 | Plan y reglas guardados en el repositorio. | Pendiente iniciar sprint 1. No se implementaron funcionalidades al guardar este plan. |
+| 2026-11-23 | Sprint 1 implementado y verificado. | 17 grupos de comprobaciones de cuentas satisfactorios, regresión de reservas correcta y compilación de ambos proyectos. Siguiente sprint 2. |
+| 2026-11-25 | Revisada entrega externa en copia separada. | Sprint 2 validado en la copia y sprint 3 con correcciones pendientes. Integración pendiente. Véase Revision-entrega-companero.md. |
+| 2026-11-25 | Corregidos ambos hallazgos e integrados los sprints 2 y 3 por autorización del propietario. | Dos pruebas por problema satisfactorias, regresiones correctas y comprobación desde el proyecto integrado. Siguiente sprint 4. |
+| 2026-11-25 | Añadido Swagger UI con apertura automática desde Visual Studio. | HTTP/HTTPS apuntan a swagger. Verificados HTML, JavaScript, CSS y OpenAPI con 39 operaciones. Corregida la referencia de seguridad Bearer y reforzada la prueba de regresión, 17 grupos de cuentas satisfactorios. API compilada con cero errores y advertencias. |
+| 2026-11-25 | Propietario autoriza completar los sprints, elige simulación local de pagos/comprobantes y rechaza reglas adicionales del compañero. | Alcance de sprints 8/9 actualizado; sin caducidad de 30 minutos, porcentajes configurables ni inicios cada 15 minutos. |
+| 2026-11-25 | Completados e integrados sprints 4 a 10. | 14 grupos nuevos y regresiones 17/11/18 más reservas satisfactorios; API/MAUI compilados; 76 operaciones OpenAPI; respaldo y migración 005 de la base principal; salud HTTP verificada. Detalle en Sprints-04-10-Entrega.md. |
+
+
+## Organización y limpieza posterior a la entrega
+
+El 25 de noviembre de 2026 se reorganizaron 34 archivos en carpetas por funcionalidad, con namespaces intactos y contenido de código/HTTP idéntico por SHA256. Se actualizaron la solución y los enlaces documentales. API y MAUI compilaron con cero errores y advertencias antes y después de limpiar artifacts/nuget y bin/obj de ambos proyectos; la compilación regeneró bin/obj.
+
+Se conservaron los SQL y scripts oficiales, logs, respaldos, .http y .user. Se extrajeron aportes puntuales en artifacts/aportes-companero. [Resumen de aportes](Revisiones/Aportes-companero-extraidos.md). El propietario confirmó la eliminación de artifacts/revision-companero y se completó: 977 archivos y 331,91 MiB de contenido retirados. Extracción y resumen conservados con verificación de hashes. API y MAUI compilan con cero errores y advertencias después de la eliminación. Estructura y limpieza cerradas.
+
+## Seed de presentación aplicado y verificado
+
+Se generaron siete hashes mediante PasswordHasher<Cuenta> de la API, verificando contraseña correcta e incorrecta sin conectar a SQL (evidencia: artifacts/seed-hashes-verificados.json). En esa preparación no se modificaron los SQL previos ni los scripts oficiales, y todavía no se habían aplicado datos.
+
+El propietario rechazó la carga en dos etapas y el ajuste permanente de 004. Autorizó preparar en el propio seed un bloque histórico que desactive exclusivamente TR_Reserva_Registrar, inserte reservas ATENDIDA, historial pasado y valoraciones, y reactive inmediatamente el trigger. El bloque usa TRY/CATCH y una transacción; en caso de error se revierte primero la transacción para poder reactivar aun cuando XACT_STATE sea -1, y se relanza el error. No se modifica la definición del trigger ni se desactivan otras restricciones.
+
+Se preparó [006_seed_presentacion.sql](../database/006_seed_presentacion.sql) completo y se mostró para revisión antes de ejecutarlo. Incluye datos para las 29 tablas: siete cuentas con hashes válidos, tres negocios, seis sedes, seis servicios, seis productos, cuatro profesionales, horarios fijos, 224 turnos futuros, tres turnos históricos, ocho reservas de servicio (tres históricas y cinco futuras), historiales, tres valoraciones, tres pedidos de productos, cinco intentos de pago, eventos, tres comprobantes simulados y un reembolso. El índice de ocupación queda activo: tres turnos futuros se ocupan, el rechazo libera otro y una reserva cancelada permite un nuevo cliente.
+
+Validación realizada sin SQL Server: parser local Microsoft ScriptDom TSql160 sin errores de sintaxis; siete hashes del archivo coinciden con los generados/verificados con PasswordHasher<Cuenta>; se comprueba cobertura de INSERT para las 29 tablas y conservación por SHA256 de los cinco SQL previos y ocho scripts oficiales. Evidencias en artifacts/seed-sintaxis.json y artifacts/seed-revision-estatica.json. Esa revisión estática fue previa a la aprobación y ejecución registradas a continuación. No se añadió el seed a Preparar-Demo.ps1 ni al arranque de la API. La marca del seed evita repetir la carga y no renueva automáticamente las fechas futuras.
+
+El propietario autorizó expresamente ejecutar 006 directamente contra ConectaServicios_Demo y prohibió reintentos si fallaba. Se ejecutó una única vez con sqlcmd, código de salida 0, después de crear/verificar un respaldo COPY_ONLY con CHECKSUM. No hubo errores ni reintentos. Evidencias: artifacts/resultado-seed006.json, artifacts/ejecucion-seed006.log y artifacts/respaldo-pre-seed006.log.
+
+Comprobaciones posteriores por consultas independientes: 29 tablas y ninguna vacía; sys.triggers devuelve TR_Reserva_Registrar con is_disabled=0 (ENABLED); reservas históricas 8, 9 y 10 con calificaciones 5, 4 y 5, respectivamente, e historial PENDIENTE -> CONFIRMADA -> ATENDIDA con fechas crecientes. Fechas de atención en Perú: 20, 21 y 22 de noviembre de 2026 a las 10:00. Quedan 221 turnos distintos futuros libres del seed, del 26 de noviembre al 2 de diciembre de 2026. No hay triggers deshabilitados, restricciones no confiables, turnos solapados ni fuera de horario. Conteos y detalle en artifacts/verificacion-seed006.log; consulta reproducible en artifacts/verificar-seed006.sql.
+
+API y MAUI compilan con cero errores y advertencias (artifacts/compilacion-post-seed006.log). Se inició y cerró una API temporal sobre la base principal para comprobar nueve GET: salud, Swagger, OpenAPI, categorías, servicios, turnos del servicio 3, agenda del servicio 3, productos y valoraciones del servicio 3. Todos respondieron 200; evidencia en artifacts/swagger-get-post-seed006.json. Para seguir probando, iniciar la API con el perfil http en Visual Studio y abrir http://localhost:5143/swagger. No se dejó un proceso de prueba ejecutándose.
+
+## Reestructuración de la API por módulos
+
+- Alcance acordado: separar endpoints, DTOs y servicio en cada módulo y mapear las 29 tablas como entidades EF Core. Las escrituras críticas de Reserva, Turno, Pago, EventoPago, ComprobanteTributario y ReservaProducto conservan sus transacciones y mecanismos explícitos de bloqueo, versión o idempotencia.
+- Primer módulo implementado y verificado: Categorías. `dbo.Categoria` ahora es una entidad EF Core. El listado, el alta y la eliminación usan EF Core. La edición conserva SQL directo para bloquear la categoría con `UPDLOCK, HOLDLOCK` y comprobar las referencias a Servicio y Producto. EF guarda la edición dentro de la misma transacción `Serializable`.
+- Verificación: API y MAUI compilaron con 0 errores y 0 advertencias. Swagger y OpenAPI devolvieron 200 antes y después. La única diferencia entre los documentos completos es el puerto de la API temporal en `servers[0].url`. Se mantienen las 76 operaciones, incluidas las cinco de Categorías.
+- `Probar-Servicios.ps1` pasó 21 grupos en una base temporal que se comprobó eliminada al terminar. Las dos claves foráneas devuelven 409 con el mensaje anterior. En las dos ejecuciones concurrentes se observaron ambos resultados compatibles: edición 200 y asignación 400, o edición 409 y asignación 201.
+- Evidencia en `artifacts/reestructuracion-categorias/`: diff completo, registros de compilación, comparación OpenAPI, salida de la regresión y comprobación de limpieza. El propietario aprobó Categorías y autorizó continuar con el siguiente módulo.
+
+### Ubigeos implementado y verificado
+
+- Orden de menor a mayor riesgo: Ubigeos, catálogo público y Salud son consultas o infraestructura. Autenticación, Cuentas y Prestadores tienen escrituras acotadas. Direcciones, Profesionales, Administradores, Valoraciones, Negocio/Sede, Servicios y el catálogo de Productos requieren conservar reglas que afectan a varios registros. Al final quedan Agenda/Turnos, Reservas, pedidos de productos con stock, Pagos y Comprobantes. El catálogo de Producto se distingue de los movimientos de stock, que permanecen en la transacción de pedidos.
+- Se extrajeron de `Direcciones.cs` las tres rutas públicas de Ubigeos a `UbigeosEndpoints.cs`, sus contratos a `UbigeosDtos.cs` y sus consultas LINQ a `UbigeosServicio.cs`. Departamento, Provincia y Distrito ahora son entidades EF Core con las claves de longitud fija y relaciones del esquema vigente. Las rutas y escrituras de Direcciones conservan su implementación.
+- API y MAUI compilaron con 0 errores y 0 advertencias. Swagger y OpenAPI respondieron 200 en ambas versiones. Los documentos son idénticos al normalizar el puerto local de prueba y conservan las 76 operaciones, incluidas las tres rutas públicas de Ubigeos.
+- `Probar-Direcciones-Negocios.ps1` pasó 12 grupos en SQL Server. Comprueba la jerarquía, los 400 con el mensaje original, las listas vacías con 200 para códigos válidos sin coincidencias y la regresión de direcciones y última sede activa. Se verificó que la base temporal quedó eliminada.
+- El diff, la compilación, la comparación de OpenAPI y la salida de las pruebas están en `artifacts/reestructuracion-ubigeos/`. El propietario aprobó el orden de riesgo y autorizó continuar con el catálogo público tras confirmar la regresión de Direcciones.
+
+### Catálogo público implementado y verificado
+
+- Las tres rutas públicas se registran en `CatalogoEndpoints.cs`. Sus contratos se movieron a `CatalogoDtos.cs` y las consultas SQL parametrizadas a `CatalogoServicio.cs`. El servicio se registra por petición en `Program.cs`. El mapeo de entidades queda para los módulos correspondientes.
+- `Catalogo.cs` conserva `DesdeTurnosDisponibles` en la misma ubicación. Se comprobó que el fragmento es idéntico y que `Reservas.cs` conserva su SHA-256. La lectura de turnos y el alta de reservas siguen usando la misma regla de disponibilidad.
+- API y MAUI compilaron con 0 errores y 0 advertencias. Swagger y OpenAPI respondieron 200 en ambas versiones. El documento completo conserva las 76 operaciones y solo difiere el puerto local de prueba.
+- `Probar-Servicios.ps1` pasó 21 grupos. `Probar-Reservas.ps1` confirmó 201 y 409 para dos solicitudes simultáneas del mismo turno, la desaparición del turno ocupado del catálogo y la consulta privada de la reserva. Se verificó la eliminación de las dos bases temporales.
+- Diff y registros completos en `artifacts/reestructuracion-catalogo/`. El propietario aprobó el catálogo y el plan de Autenticación, Cuentas y Prestadores. Autorizó aplicar solo Autenticación antes de la siguiente revisión.
+
+### Autenticación implementada y verificada
+
+- Las rutas de registro e ingreso, los contratos y la lógica se separaron en `AutenticacionEndpoints.cs`, `AutenticacionDtos.cs` y `AutenticacionServicio.cs`. Cuenta y Cliente ya eran entidades EF Core. Ahora están en archivos propios y mapean las fechas UTC generadas por SQL Server y la dirección predeterminada opcional de Cliente. El alta conserva una sola llamada a `SaveChangesAsync` para guardar ambas filas y el inicio de sesión usa EF Core para consultar y, cuando corresponde, renovar el hash.
+- `IdCuenta()` pasó a `Seguridad/IdentidadCuenta.cs` con la misma firma, cuerpo y namespace `ConectaServicios.Api`. Los 24 archivos comunes de `Modulos/` conservaron su SHA-256. El inventario registra únicamente la retirada de `Autenticacion.cs` y la incorporación de sus tres reemplazos.
+- API y MAUI compilaron con 0 errores y 0 advertencias. Swagger y OpenAPI respondieron 200 en ambas versiones. El documento conserva las 76 operaciones, incluidas las dos rutas públicas de Autenticación, y solo difiere el puerto de prueba.
+- Regresiones en SQL Server: Cuentas pasó 17 grupos, Direcciones y Negocios 12, Servicios 21 y Reservas confirmó el resultado 201/409, la privacidad y la exclusión del turno ocupado del catálogo. Se verificó la eliminación de las cuatro bases temporales.
+- El diff, los inventarios SHA-256 y los registros completos están en `artifacts/reestructuracion-autenticacion/`. El propietario aprobó Autenticación y autorizó aplicar Cuentas.
+
+### Cuentas implementado y verificado
+
+- Las tres operaciones de cuenta propia se separaron en `CuentasEndpoints.cs`, `CuentasDtos.cs` y `CuentasServicio.cs`. La edición de `Cuenta` sigue usando EF Core y la activación ahora inserta la entidad `Cliente` por `CuentaId` con EF Core. La relación con `Cuenta` es obligatoria en el modelo. La consulta del perfil conserva el SQL directo que proyecta en una sola lectura los tres perfiles vigentes.
+- API y MAUI compilaron con 0 errores y 0 advertencias. Swagger y OpenAPI respondieron 200 en ambas versiones. El contrato conserva las 76 operaciones, incluidas las tres de Cuentas protegidas con Bearer, y solo difiere el puerto local de prueba. Los otros 26 archivos de `Modulos/` conservaron su SHA-256.
+- `Probar-Cuentas.ps1` pasó 18 grupos. La activación devolvió 201 con `Location: /api/cuenta` y el duplicado devolvió 409 con el mensaje original. Dos activaciones simultáneas devolvieron 201 y 409 y dejaron un solo perfil. Direcciones y Negocios pasó 12 grupos, Servicios pasó 21 y Reservas confirmó 201/409, privacidad y exclusión del turno ocupado. Se comprobó la eliminación de las cuatro bases temporales.
+- Diff y registros completos en `artifacts/reestructuracion-cuentas/`. El propietario aprobó Cuentas y autorizó aplicar Prestadores. Confirmó que dispone de una semana y que se mantiene el ritmo de un módulo o dos módulos simples por vez, con las verificaciones completas.
+
+### Prestadores implementado y verificado
+
+- Las tres operaciones se separaron en `PrestadoresEndpoints.cs`, `PrestadoresDtos.cs` y `PrestadoresServicio.cs`. `dbo.Prestador` ahora es una entidad EF Core. El alta usa `SaveChangesAsync`, la consulta usa LINQ y la edición emite un solo `UPDATE` con `ExecuteUpdateAsync` filtrado por la cuenta titular. SQL Server genera la fecha de alta y el DTO la devuelve en UTC con desplazamiento `+00:00`. Los índices únicos del esquema resuelven los conflictos de documento y RUC. La autorización por petición conserva el SQL directo de la política compartida.
+- API y MAUI compilaron con 0 errores y 0 advertencias. Swagger y OpenAPI respondieron 200 en ambas versiones. El contrato conserva las 76 operaciones, incluidas las tres de Prestadores protegidas con Bearer. Solo difiere el puerto local de prueba. Los otros 28 archivos de `Modulos/` conservaron su SHA-256.
+- `Probar-Cuentas.ps1` pasó 19 grupos. Se verificaron `Location`, la fecha UTC, el 409 y el mensaje al editar con documento duplicado, la conservación del perfil tras el conflicto y el resultado 201/409 en altas concurrentes con el mismo documento. Direcciones y Negocios pasó 12 grupos, Servicios pasó 21 y Reservas confirmó 201/409 y privacidad. Se verificó la eliminación de las cuatro bases temporales.
+- Diff, inventarios SHA-256 y registros completos en `artifacts/reestructuracion-prestadores/`. El propietario aprobó Prestadores, cerró el Grupo 2, aprobó las tres rondas del Grupo 3 y autorizó implementar la Ronda 1.
+
+### Grupo 3, Ronda 1 implementada y verificada
+
+- Direcciones, Administradores y Valoraciones tienen archivos separados para endpoints, DTOs y servicio. `dbo.Direccion`, `dbo.Administrador` y `dbo.Valoracion` son entidades EF Core. Direcciones migró el listado, la validación de distrito, el alta y la edición. Administradores migró el listado paginado. Valoraciones conserva el origen SQL parametrizado de la consulta y usa EF Core para proyectar, contar, calcular el promedio y paginar.
+- Se verificaron los bloques de SQL directo al normalizar los nombres de parámetros. Direcciones conserva el cambio condicional de predeterminada y el borrado con limpieza previa en la misma transacción `Serializable`. Administradores conserva el `INSERT … SELECT` con `HOLDLOCK`. Valoraciones conserva el `INSERT … SELECT` condicionado al titular, con el trigger y la clave primaria vigentes.
+- Compilación de API y MAUI con 0 errores y 0 advertencias. Swagger y OpenAPI devolvieron 200 antes y después. El documento conserva las 76 operaciones, incluidas las nueve de esta ronda, y solo difiere el puerto local de prueba. Los 28 archivos de `Modulos/` ajenos a esta ronda conservaron su SHA-256. Se registraron por separado los hashes antes y después de `Agenda.cs`, `Reservas.cs`, `Pagos.cs` y `Productos.cs`.
+- `Probar-Cuentas.ps1` pasó 19 grupos, `Probar-Direcciones-Negocios.ps1` pasó 12, `Probar-Reservas.ps1` comprobó 201/409 y privacidad, y `Probar-CicloCompleto.ps1` pasó 16. La prueba automatizada de Direcciones confirmó 409 y reversión de la limpieza de la predeterminada. Valoraciones comprobó titularidad, atención, unicidad, promedio y paginación sin datos de identidad. Se verificó la eliminación de las cuatro bases temporales. Diff y registros en `artifacts/reestructuracion-grupo3-ronda1/`.
+- El propietario aprobó la Ronda 1 y autorizó la Ronda 2 con verificación SHA-256 específica de los cuatro consumidores.
+
+### Grupo 3, Ronda 2 implementada y verificada
+
+- Negocio/Sede y Profesionales tienen archivos separados para endpoints, DTOs y servicio. `Negocio`, `Sede`, `Profesional` y `ProfesionalServicio` son entidades EF Core. Negocio/Sede usa LINQ para listados, detalle y conteo de sedes activas. Sus escrituras conservan las cuatro transacciones `Serializable`, el orden de bloqueos y los bloques SQL de alta atómica, última sede activa y cambio de principal.
+- Profesionales usa EF Core para consultas, alta y edición, dentro de las transacciones acordadas. El SQL directo conserva el bloqueo del negocio, la comprobación de reservas comprometidas y las operaciones de asignación y retiro. Se probaron asignación repetida, servicio ajeno, edición y retiro bloqueados con 409, y listado con y sin cuenta.
+- `Modulos/Negocios/Negocios.cs` contiene los tres auxiliares compartidos. Se compararon la firma y el cuerpo de `BloquearNegocio`, `EsPropietario` y `Escalar` con la referencia. Los 35 archivos comunes de `Modulos/` conservan su SHA-256. `sha256-consumidores.csv` registra la igualdad antes y después para `Agenda.cs`, `Reservas.cs`, `Pagos.cs` y `Productos.cs`.
+- API y MAUI compilaron con 0 errores y 0 advertencias. Swagger y OpenAPI devolvieron 200 antes y después. Se conservan las 76 operaciones, incluidas las 13 protegidas de esta ronda, y solo difiere el puerto local de prueba.
+- Direcciones y Negocios pasó 13 grupos, Ciclo Completo pasó 19, Cuentas pasó 19, Servicios pasó 21 y Reservas confirmó 201/409 y privacidad. Las dos desactivaciones simultáneas devolvieron 200/409 y el cambio de principal dejó una sola sede principal. Se verificó la eliminación de las cinco bases temporales. Diff y registros en `artifacts/reestructuracion-grupo3-ronda2/`.
+- El propietario aprobó la Ronda 2 y autorizó Servicios y Producto-catálogo como última ronda del Grupo 3. El Grupo 4 requiere revisar primero su plan completo.
+
+### Grupo 3 cerrado con la Ronda 3 verificada
+
+- `Servicio` y `Producto` son entidades EF Core. Las altas y los listados propios usan EF Core. Ambas altas mantienen las validaciones y transacciones existentes. Las ediciones conservan los bloqueos y el SQL directo que protege reservas, categoría y stock. La búsqueda pública de productos conserva `CHARINDEX`. `Servicios.cs` contiene `PrecioMaximo`.
+- Los 40 archivos de `Modulos/` fuera del alcance conservaron su SHA-256. `Agenda.cs`, `Reservas.cs` y `Pagos.cs` coinciden también con las rondas anteriores. El archivo `Productos.cs` cambia de hash al extraer el catálogo. Se compararon por separado los DTOs, el registro de rutas y los métodos de pedidos, que son idénticos antes y después. El CSV de consumidores y la verificación de los fragmentos están en `artifacts/reestructuracion-grupo3-ronda3/`.
+- API y MAUI compilaron con 0 errores y 0 advertencias. Swagger y OpenAPI respondieron 200. Se conservan las 76 operaciones, incluidas las siete de esta ronda. La única diferencia del documento es el puerto local de prueba.
+- Servicios y Ciclo Completo pasaron 21 grupos cada uno, Cuentas pasó 19, Direcciones y Negocios pasó 13 y Reservas confirmó 201/409 y privacidad. Producto-catálogo verificó búsqueda, listado y rechazo 409 al cambiar el control de stock con un pedido pendiente. El ciclo confirmó competencia por la última unidad y devolución única. Las cinco bases temporales quedaron eliminadas.
+
+### Grupo 4, orden de entregas y plan de Reservas
+
+- El propietario autorizó Agenda/Turnos como entrega independiente. El orden es Agenda/Turnos, Reservas como entrega separada, Pedidos y finalmente Pagos/Comprobantes. Las escrituras críticas conservarán el SQL directo, el aislamiento, los bloqueos, las versiones, las claves de idempotencia y los triggers del esquema vigente.
+- La separación de endpoints, DTOs y servicios deberá preservar primero los contratos y los cuerpos del SQL crítico. Mantener `Catalogo.DesdeTurnosDisponibles`, los auxiliares de `Negocios.cs` y `Servicios.PrecioMaximo` en sus archivos. Mantener las firmas de los auxiliares de `Pagos.cs` usados por Comprobantes durante su separación.
+- Para la futura entrega de Reservas, las lecturas de entidades usarán `AsNoTracking()` y la versión se comprobará en SQL bajo los bloqueos existentes. Tras la escritura directa se hará una consulta nueva para construir la respuesta.
+- En el cambio de estado, `SESSION_CONTEXT` y el `UPDATE` seguirán en el mismo lote. Se abrirá explícitamente la conexión de `ReservasDb` antes de la transacción y se mantendrá abierta hasta limpiar `CuentaId` y `Motivo` en la misma sesión tras confirmar o revertir, incluso al cancelar la petición. Esto evita que EF vuelva a abrir la conexión implícitamente antes de la limpieza. Las lecturas ajenas a ese bloque pueden usar otra sesión.
+- Al entregar Reservas se repetirán al menos dos veces consecutivas `Probar-Reservas.ps1`. Al entregar Pagos se repetirán al menos dos veces consecutivas sus pruebas de concurrencia. Cada entrega conserva la verificación completa de compilación, OpenAPI, SHA-256, SQL crítico, regresiones y limpieza de bases temporales.
+
+### Grupo 4, Agenda/Turnos implementado y verificado
+
+- Agenda se separó en `AgendaEndpoints.cs`, `AgendaDtos.cs` y `AgendaServicio.cs`. `Horario` y `Turno` son entidades EF Core. El listado de horarios usa LINQ sin tracking. Las escrituras y la agenda pública conservan los siete bloques SQL anteriores y las tres transacciones `Serializable`.
+- API y MAUI compilaron con 0 errores y 0 advertencias. Swagger y OpenAPI responden 200 antes y después. Se conservan las 76 operaciones y los seis endpoints de Agenda. OpenAPI solo difiere en el puerto local. Los otros 47 archivos de `Modulos/` conservan su SHA-256, incluidos `Reservas.cs`, `Productos.cs`, `Pagos.cs` y `Comprobantes.cs`.
+- Ciclo Completo pasó 23 grupos, Servicios 21, Direcciones y Negocios 13, Cuentas 19 y las dos corridas consecutivas de Reservas confirmaron 201/409 y privacidad. La prueba nueva de Agenda comprobó que dos generaciones simultáneas devuelven 0 y 6 turnos y dejan exactamente seis. Se verificó la eliminación de las seis bases temporales.
+- Evidencia en `artifacts/reestructuracion-grupo4-agenda/`. El propietario aprobó Agenda/Turnos y autorizó Reservas como entrega independiente.
+
+### Grupo 4, Reservas implementado y verificado
+
+- Reservas se separó en `ReservasEndpoints.cs`, `ReservasDtos.cs` y `ReservasServicio.cs`. `Reserva`, `ReservaDomicilio`, `EstadoReserva` e `HistorialEstadoReserva` son entidades EF Core. `Reserva.Version` se mapea con `IsRowVersion()`. El historial se lee con LINQ y `AsNoTracking()`. Las consultas de reserva proyectan DTO sin seguimiento.
+- `Reserva` y `ReservaDomicilio` conservan el alta atómica por SQL directo, la condición de disponibilidad del catálogo y el índice que arbitra la ocupación del turno. El cambio de estado comprueba la versión leída por SQL con `UPDLOCK,HOLDLOCK` bajo la misma transacción. La respuesta se vuelve a consultar después del `commit`.
+- `ReservasDb` abre explícitamente la conexión antes de la transacción. `CuentaId`, `Motivo` y el `UPDATE` se envían en un lote que ejecuta el trigger del historial. Una vez finalizada la transacción, ambas claves se limpian en la misma sesión abierta con un token independiente de la petición. Si se pierde la sesión, se cierra la conexión sin intentar limpiar otra. La lectura de respuesta puede usar otra sesión.
+- API y MAUI compilaron con 0 errores y 0 advertencias. Swagger y OpenAPI devolvieron HTTP 200 antes y después. El documento sigue con 76 operaciones y las seis rutas de Reservas conservan Bearer. La comparación solo necesitó normalizar el puerto local. Los otros 49 archivos de `Modulos/` conservaron sus SHA-256, incluidos Agenda, Productos, Pagos y Comprobantes. Se conservaron los ocho fragmentos de SQL comparados al normalizar la sangría.
+- `Probar-CicloCompleto.ps1` pasó 26 grupos. Dos cambios con el mismo `rowversion` devolvieron 200 y 409. La versión del 200 coincidió con SQL Server y el historial guardó actor y motivo en la confirmación y la cancelación. El listado del negocio devolvió 200 al titular, 404 al prestador ajeno y 403 al cliente. Las dos corridas consecutivas de `Probar-Reservas.ps1` dieron 201/409 y confirmaron la privacidad. Servicios pasó 21 grupos, Direcciones y Negocios 13, y Cuentas 19.
+- Una prueba instrumentada con el servicio real comprobó el mismo `@@SPID` en la escritura y en la limpieza de las dos claves tras commit, fallo simulado y cancelación simulada después del `UPDATE`. El fallo y la cancelación revirtieron estado, versión e historial. Se verificó la eliminación de las bases temporales de las pruebas.
+- Evidencia en `artifacts/reestructuracion-grupo4-reservas/`. El propietario aprobó Reservas y autorizó Pedidos con dos corridas consecutivas de la prueba por la última unidad.
+
+### Grupo 4, Pedidos implementado y verificado
+
+- Se crearon `PedidosEndpoints.cs`, `PedidosDtos.cs` y `PedidosServicio.cs` en `Modulos/Productos/` y se retiró `Productos.cs`. `ReservaProducto`, `DetalleReservaProducto` e `HistorialReservaProducto` son entidades EF Core. Se mapean `Version` con `IsRowVersion()`, `ClaveOperacion` como clave alternativa y la clave compuesta del detalle. El detalle visible usa LINQ con `AsNoTracking()`. Las cabeceras siguen siendo proyecciones SQL sin seguimiento y se vuelven a consultar después del `commit`.
+- El alta, la comprobación de `ClaveOperacion` y sus líneas, el bloqueo del negocio y los productos con `UPDLOCK,HOLDLOCK`, el movimiento de stock, la inserción del detalle, el cambio de estado condicionado por `Version` y el historial conservan los diez bloques SQL y la consulta de líneas dentro de las dos transacciones `Serializable` existentes. La restricción única sigue respaldando la idempotencia.
+- API y MAUI compilaron con 0 errores y 0 advertencias. Swagger y OpenAPI devolvieron 200 antes y después. El documento solo difiere por el puerto local y conserva las 76 operaciones y las cinco rutas de Pedidos con Bearer. Los otros 51 archivos de `Modulos/` conservaron su SHA-256, incluidos Agenda, Reservas, Pagos y Comprobantes.
+- `Probar-CicloCompleto.ps1` pasó 28 grupos en cada una de dos corridas consecutivas. En ambas, la última unidad dio 201 y 409, stock 0 y una sola fila de pedido, detalle e historial. Dos solicitudes simultáneas con la misma `ClaveOperacion` dieron 201 y 200 con el mismo ID y versión, y cambiar la cantidad con esa clave devolvió 409. La cancelación devolvió la versión persistida, repuso el stock una sola vez y un carrito inválido revirtió el alta y el descuento.
+- `Probar-Reservas.ps1` pasó dos veces consecutivas. Servicios pasó 21 grupos, Direcciones y Negocios 13, y Cuentas 19. Se verificó en SQL Server la eliminación de las siete bases temporales.
+- Evidencia en `artifacts/reestructuracion-grupo4-pedidos/`. El propietario aprobó las pruebas de concurrencia de Pedidos. Las capturas OpenAPI anteriores a Categorías y a Pedidos ya declaraban solo 200 para `POST /api/reservas-productos`. El código original devolvía 201 al crear y 409 ante stock insuficiente. El propietario autorizó corregir la respuesta documentada en el cierre de la API.
+
+### Grupo 4, plan de Pagos y Comprobantes aprobado
+
+- En `Modulos/Cobros/`, separar `PagosEndpoints.cs`, `PagosDtos.cs` y `PagosServicio.cs`. Mantener `Pagos.Buscar`, `Pagos.Origen`, `Pagos.Acceso` y `Pagos.SoloSimulacion` en `Pagos.cs` con sus firmas para ambos módulos. Agregar `Pago`, `EventoPago` y `Reembolso` al modelo EF Core. El listado de eventos de consulta usará LINQ y `AsNoTracking()`. Las lecturas de control de los flujos de escritura conservan SQL directo y las respuestas se vuelven a consultar tras confirmar.
+- Conservar el `UPDLOCK,HOLDLOCK` sobre la reserva de origen, la comprobación por `ClaveOperacion` y `EventoId`, los índices únicos filtrados para pagos aprobados, la segunda lectura del pago bajo el bloqueo y los lotes que actualizan el estado e insertan el evento o reembolso en la misma transacción. El filtro compartido sigue exigiendo entorno de desarrollo y simulación habilitada.
+- En el mismo directorio, separar `ComprobantesEndpoints.cs`, `ComprobantesDtos.cs` y `ComprobantesServicio.cs`. Agregar `ComprobanteTributario` al modelo EF Core con su tipo calculado por SQL Server. La consulta GET proyectará la entidad con LINQ sin seguimiento. La emisión conserva el SQL de control, el bloqueo de origen de Pagos y el lote que toma `sp_getapplock` exclusivo con dueño `Transaction` por emisor/serie y asigna el correlativo al insertar. Se conservan los triggers y las restricciones únicas por pago y por emisor/serie/correlativo.
+- Verificar compilación de API y MAUI, Swagger/OpenAPI antes y después con las 76 operaciones y las nueve rutas de cobros, SHA-256 de los módulos fuera del alcance, SQL crítico y cobertura de las 29 entidades. Correr dos ciclos completos consecutivos en bases temporales. Comprobar altas con la misma clave, eventos repetidos y aprobaciones simultáneas de intentos distintos del mismo origen, reembolso único, emisión repetida del mismo pago y correlativos consecutivos para pagos distintos de la misma serie. Consultar en SQL Server el estado y los conteos resultantes. Repetir las regresiones de Reservas, Servicios, Direcciones y Negocios, y Cuentas, y verificar la limpieza de las bases temporales.
+- El propietario aprobó el plan y pidió comprobar el filtro `SoloSimulacion` con la simulación deshabilitada.
+
+### Grupo 4 cerrado con Pagos y Comprobantes verificados
+
+- Pagos y Comprobantes se separaron en archivos Endpoints, Dtos y Servicio. `Modulos/Cobros/Pagos.cs` mantiene los auxiliares compartidos `Buscar`, `Origen`, `Acceso` y `SoloSimulacion`. Los tres POST de Pagos y el POST de emisión siguen registrando el filtro por ruta. Los GET conservan sus políticas de autorización.
+- `Pago`, `EventoPago`, `Reembolso` y `ComprobanteTributario` son entidades EF Core. El GET de eventos y el GET de comprobante usan LINQ con `AsNoTracking()`. Pagos conserva SQL directo para el bloqueo de origen, las claves de idempotencia y las escrituras de pago, evento y reembolso. Comprobantes conserva SQL directo para el bloqueo de origen, la numeración con `sp_getapplock` y la inserción en la misma transacción.
+- Se contrastaron las 29 clases y los 29 mapeos de `ReservasDb` con las 29 tablas `dbo` consultadas en `sys.tables` en ambas bases temporales. La API tiene 18 módulos funcionales y Salud como infraestructura.
+- API y MAUI compilaron con 0 errores y 0 advertencias. Swagger y OpenAPI devolvieron 200 antes y después. El documento coincide al normalizar el puerto local, con 76 operaciones y nueve rutas de Cobros con Bearer. Se conservaron el SHA-256 de los 52 archivos de módulos fuera de Cobros, ocho bloques de SQL de Pagos, tres de Comprobantes y las cuatro transacciones.
+- `Probar-CicloCompleto.ps1` pasó 31 grupos en cada una de dos corridas consecutivas. Las pruebas comprobaron alta idempotente por `ClaveOperacion`, notificaciones repetidas por `EventoId`, una sola aprobación por origen, un reembolso único, un comprobante por pago y correlativos consecutivos 1 y 2 para dos pagos del mismo emisor y serie. Los conteos y estados se verificaron en SQL Server.
+- En ambas corridas se reinició la API con `Simulacion:Habilitada=false`. Los cuatro POST devolvieron HTTP 403 con «La simulación local está deshabilitada.». Los cinco GET devolvieron 200 y se conservaron los conteos de las cuatro tablas de Cobros.
+- `Probar-Reservas.ps1` pasó dos veces consecutivas. Servicios pasó 21 grupos, Direcciones y Negocios 13, y Cuentas 19. Se verificó la eliminación de todas las bases efímeras de esta entrega. En una corrida de diagnóstico, SQL Server devolvió 1205 en el flujo de última unidad, que el manejador existente convirtió en 409. Se comprobó por separado el mensaje de stock agotado sin competencia y se mantuvo intacto el código de Pedidos.
+- Diff, capturas, comparación de tablas y registros completos en `artifacts/reestructuracion-grupo4-cobros/`.
+
+### Migración 007 para proteger el hash de Cuenta
+
+- El propietario aprobó `007_cuenta_hash_no_vacio.sql` con `CHECK (LEN(ContrasenaHash) > 0)` en `dbo.Cuenta`. Es transaccional, valida los datos previos y conserva las filas si detecta un hash incompatible. Los 97 archivos de código y configuración de la API y `001_baseline.sql` conservaron su SHA-256.
+- `Preparar-Demo.ps1` y `Actualizar-Base.ps1` aplican 007 después de 005. En una base temporal con 005 se comprobó el rechazo 51005 con un hash vacío preexistente, el respaldo previo con `COPY_ONLY` y `CHECKSUM` verificado por `RESTORE VERIFYONLY`, la reaplicación idempotente y la revalidación de una restricción deshabilitada. La comprobación final devolvió `is_disabled=0` e `is_not_trusted=0`.
+- `Probar-Cuentas.ps1` pasó 20 grupos, incluidos registro y login. El `INSERT` vacío y el `UPDATE` a espacios devolvieron 547 de `CK_Cuenta_ContrasenaHash_NoVacio`. Se comprobó que el registro inválido no se insertó y que el hash anterior se conservó byte por byte. Se eliminaron las dos bases temporales y el respaldo de prueba.
+- API y MAUI compilaron con 0 errores y 0 advertencias. Swagger y OpenAPI devolvieron 200 antes y después. Los documentos coinciden después de normalizar el puerto local y conservan las 76 operaciones.
+- Evidencia de la verificación en bases temporales en `artifacts/migracion-007-cuenta-hash/`. El propietario aprobó aplicar 007 en la base principal.
+
+### Cierre de la API en la base principal y OpenAPI
+
+- 007 se aplicó en `ConectaServicios_Demo` mediante `Actualizar-Base.ps1`. El respaldo `ConectaServicios_Demo_pre007_20261128_155045_207.bak` se creó con `COPY_ONLY` y `CHECKSUM` y se verificó con `RESTORE VERIFYONLY`. La restricción quedó con `is_disabled=0` e `is_not_trusted=0` y hay cero hashes vacíos.
+- La marca `ConectaServicios.SeedPresentacion.v1` conservó el valor 1 y las 29 tablas `dbo` conservaron el número de filas y el SHA-256 de sus datos ordenados por clave primaria. Se conservaron también los SHA-256 de 001 y del archivo del seed 006.
+- `POST /api/reservas-productos` ahora documenta `201 Created`. Tras normalizar el puerto local, las otras 75 operaciones y el resto de OpenAPI coinciden. API y MAUI compilaron con 0 errores y 0 advertencias, y `Probar-CicloCompleto.ps1` pasó 31 grupos en una base temporal.
+- `README.md` ahora documenta la estructura por módulos, las 29 entidades centralizadas y el estado de la base principal. `AGENTS.md` ya describe la continuidad del proyecto y conserva su SHA-256.
+- Evidencia en `artifacts/cierre-api-007-openapi/`.
+- El propietario confirmó el cierre de la API. Los cambios en `ConectaServicios.Api` quedan en pausa hasta nueva indicación.
+
+### Cliente MAUI, primer flujo aprobado
+
+- Prioridad de demostración: producto de punta a punta, seguido del camino de servicio. El orden acordado de entregas es catálogo de productos, registro desde el catálogo, pedido y reserva, pago simulado, comprobante y panel del prestador. Mostrar el resultado de cada paso antes de continuar.
+- La reserva de servicio requiere confirmación del prestador antes del pago. El pedido de producto puede pasar a pago sin esa confirmación. En ambos caminos el prestador titular emite el comprobante y el cliente lo consulta. Para la validación intermedia de producto, el paso de emisión puede ejercerse con la cuenta prestadora en Swagger hasta que se incorpore el panel.
+- La demostración de servicio usará dos cuentas. Tras el inicio de sesión, el cliente consultará `GET /api/cuenta`; la propiedad `esPrestador` habilitará un acceso visible al panel del prestador. Usar ViewModels en Confirmar pedido, Pago y Panel del prestador. Las tres pantallas actuales conservan su organización.
+- El propietario aprobó el plan del paso 1 y pidió probar el acceso a Mis reservas sin sesión y el cambio de catálogo con una respuesta artificialmente tardía.
+
+### Cliente MAUI, paso 1 de catálogo público verificado
+
+- `HomePage.cs` reúne Servicios, Productos y Mis reservas en una misma lista con plantillas separadas. Los dos catálogos conservan su búsqueda y página de forma independiente. `ApiClient.cs` consume `GET /api/productos?buscar={texto}&pagina={pagina}` sin token. Las tarjetas muestran nombre, descripción cuando existe, precio y disponibilidad.
+- La compilación de la solución dio 0 errores y 0 advertencias. En MAUI para Windows se comprobaron búsqueda con resultado y sin coincidencias, stock positivo, agotado y sin control, dos páginas con 23 productos y navegación a Horarios. En dos ejecuciones, Mis reservas sin sesión abrió «Ingresar a mi cuenta». En la compilación final, cancelar el acceso devolvió a Productos con la búsqueda y el resultado intactos.
+- Un proxy temporal retuvo 6 segundos la respuesta HTTP 200 de una búsqueda de Productos. Servicios cargó durante la espera y la conexión anterior se cerró al intentar entregar la respuesta tardía. La pantalla conservó Servicios. Se eliminó el proxy y se repitió la comprobación de catálogo y acceso contra la API directa. Se eliminaron las dos bases temporales.
+- Evidencia en `artifacts/app-paso1-productos/`. Los cambios de código se limitan a `HomePage.cs` y `ApiClient.cs`. El propietario aprobó el paso 1.
+
+### Cliente MAUI, plan de registro desde el catálogo
+
+- Agregar un acceso directo a Crear cuenta desde Servicios y Productos. El registro abre `AccountPage` en modo registro y conserva la vista, búsqueda y página de origen. Consultar el detalle de un producto y los horarios de un servicio sigue siendo público.
+- Incorporar un detalle informativo de producto en `HomePage.cs` con acceso contextual a Crear cuenta. El producto seleccionado queda en la operación que abrió el modal para recuperar el mismo detalle. Desde Horarios, el alta se abre encima de la misma `ServicePage`, que conserva el servicio seleccionado.
+- El propietario aprobó el paso 2 y pidió contar el detalle de producto como vista nueva y comprobar que cancelar desde Horarios conserva la posición de la lista con la sesión cerrada.
+
+### Cliente MAUI, paso 2 de registro contextual verificado
+
+- `HomePage.cs` y `ServicePage.cs` abren `AccountPage.cs` directamente en modo registro. Desde la lista se conserva la búsqueda y la página. Desde Horarios se vuelve a la misma agenda. Desde el detalle se recupera el producto seleccionado. El modal de cuenta completa el retorno al terminar de cerrarse.
+- El inventario suma **una vista nueva en el paso 2**, el detalle modal «Ver producto». Las tres páginas existentes se reutilizaron. El paso 1 añadió la sección del catálogo de Productos en Inicio.
+- MAUI para Windows compiló con 0 errores y 0 advertencias. Se verificaron tres altas HTTP 200 y tres perfiles de cliente en una base temporal. Los recorridos volvieron a Consulta de fisioterapia, al detalle de Kit MAUI 22 y a Productos con el filtro «Kit MAUI» en la página 2 de 2. Una consulta de Mis reservas devolvió 200 con la sesión recién creada.
+- Al cancelar desde Horarios, la sesión siguió cerrada. Consulta de fisioterapia conservó la secuencia accesible de turnos y la posición visible, con el primer turno completo del 1 de diciembre a las 09:30 en el mismo punto. La traza registró una única consulta de agenda. También se comprobó que cancelar desde un producto restaura su detalle.
+- Evidencia en `artifacts/app-paso2-registro/`. La base temporal quedó eliminada. El propietario aprobó el paso 2.
+
+### Cliente MAUI, paso 3 de reserva y pedido verificado
+
+- El propietario aprobó el paso 3 y pidió bloquear ambos botones de cantidad durante el envío y el reintento. También pidió mensajes neutros mientras la app todavía no consulta pagos.
+- Se añadió una pantalla, «Confirmar pedido», y su ViewModel para cantidad, total estimado y envío de una sola línea del negocio seleccionado. Se captura el pedido antes del primer envío y se repiten los mismos datos y la misma `ClaveOperacion` si el resultado es incierto. Inicio incorpora «Mis pedidos» como sección autenticada con número, fecha, estado y total. El detalle «Ver producto» sigue contado como vista del paso 2.
+- En MAUI para Windows, la prueba con tres unidades disponibles comenzó con dos unidades seleccionadas y ambos controles habilitados. «Confirmando pedido…» y «Recuperando el pedido con la misma clave…» mostraron los controles de cantidad y confirmación deshabilitados. Un proxy temporal retuvo 12 segundos la respuesta del alta HTTP 201 y entregó 502 al cliente. La API devolvió 200 para el reintento con la misma clave, negocio, producto y cantidad 2. El proxy retuvo esa segunda respuesta 14 segundos para inspeccionar la interfaz. SQL Server verificó un pedido para la clave, total S/ 30.50 y stock final 1 tras un único descuento. «Mis pedidos» mostró el mismo número y total.
+- «Mis pedidos» sin sesión abrió el acceso y la primera consulta privada ocurrió después del inicio de sesión. Al agotarse otro producto con la confirmación abierta, la API devolvió 409. La app mostró el error y el catálogo indicó «Agotado» al volver. SQL Server confirmó que no se creó el pedido rechazado.
+- La reserva de servicio creada desde Horarios apareció como PENDIENTE con «Esperando confirmación del prestador». El prestador temporal la confirmó por la API y «Actualizar» en Mis reservas mostró CONFIRMADA con «Lista para continuar». El pedido RESERVADA mostró «Listo para continuar».
+- La solución compiló con 0 errores y 0 advertencias. `Probar-CicloCompleto.ps1` pasó 31 grupos y comprobó las 76 operaciones en OpenAPI. `Probar-Reservas.ps1` comprobó 201/409 y consulta privada. Conservaron su SHA-256 105 de 109 archivos de código y configuración existentes, incluidos los 97 de la API. Los otros cuatro cambios y los dos archivos añadidos corresponden a MAUI.
+- Evidencia en `artifacts/app-paso3-pedidos/`. Se retiró el proxy y SQL Server confirmó la eliminación de las tres bases de prueba. Pendiente presentar el paso 3 al propietario y esperar su aprobación antes de implementar el paso 4, pago simulado.
+
+### Integración del aporte de empleados y bienvenida
+
+- El propietario aprobó incorporar el aporte de su compañero. Se añadió el módulo de empleados por negocio, con roles de recepción, pedidos y encargado, revocación por el titular y auditoría. `Validaciones/` reúne las comprobaciones extraídas de los servicios. La autorización delegada de Agenda, Reservas y Pedidos se consulta dentro de las transacciones de escritura. Pagos y Comprobantes conservan su código.
+- `EmpleadoNegocio` e `HistorialEmpleadoNegocio` son entidades EF Core en `Datos/Entidades/`. La migración aditiva 008 exige 005 y el CHECK validado de 007. El actualizador comprueba la marca y las dos tablas al terminar. La documentación de rutas y roles está en [Empleados por negocio](Entregas/Empleados-Negocio.md).
+- `ConectaServicios_Demo` en `.\SQLEXPRESS` quedó en esquema 008. Antes de actualizar se verificó `ConectaServicios_Demo_pre008_20261129_170938_927.bak` con `RESTORE VERIFYONLY` y `CHECKSUM`. Las 29 tablas previas conservaron conteos y SHA-256. Se verificaron la marca del seed 006, la restricción 007 y las claves foráneas nuevas. Las dos tablas de empleados quedaron vacías. La configuración habitual devolvió HTTP 200 en salud y en ambos catálogos.
+- La nueva `WelcomePage` ofrece Ingresar, Crear cuenta y Explorar catálogo. El encabezado de Inicio acomoda sus controles en dos filas en la ventana compacta. MAUI para Windows mostró Servicios y Productos sin sesión. Sobre una base temporal se verificaron la cancelación del acceso, registro, cierre de sesión, protección de Mis pedidos e ingreso con la cuenta creada.
+- Compilación con 0 errores y 0 advertencias. Swagger devolvió 200 y OpenAPI conserva las 76 operaciones anteriores, con siete nuevas protegidas por Bearer. `Probar-CicloCompleto.ps1 -Empleados` pasó 43 grupos en cada una de dos corridas. También pasaron Cuentas (20), Direcciones y Negocios (13), Servicios (21) y Reservas (201/409 y privacidad). Se verificó la eliminación de las siete bases temporales.
+- Evidencia en `artifacts/integracion-companero/`. El siguiente paso del flujo MAUI es diseñar el pago simulado, primero desde Mis pedidos. La gestión de empleados en MAUI queda pendiente del panel del prestador.
+
+### Verificación de concurrencia tras la delegación por negocio
+
+- El diff de los tres servicios se comparó con las copias inmediatamente anteriores a la integración. Agenda conserva los siete bloques SQL del servicio e incorpora el bloqueo del negocio por ID seguido de la comprobación del rol. Reservas agrega `NegocioId` a la lectura bajo `UPDLOCK,HOLDLOCK` y verifica el rol antes de comparar la versión. Se conservan la conexión, el lote de `SESSION_CONTEXT` y su limpieza. Pedidos conserva los diez bloques SQL en su orden original y consulta el permiso al cambiar el estado dentro de la transacción existente.
+- Dos corridas consecutivas de `Probar-Reservas.ps1` devolvieron 201 y 409 para un turno compartido y verificaron la privacidad. Dos corridas consecutivas de `Probar-CicloCompleto.ps1 -Empleados` pasaron 43 grupos cada una. La última unidad devolvió 201 y 409, con stock 0 y una fila de pedido, detalle e historial. Las dos generaciones simultáneas del titular devolvieron 200 y 200 con 0 y 6 turnos creados. Cada ciclo comprobó además la generación y confirmación por recepción, la versión concurrente de Reservas y la repetición de `ClaveOperacion` en Pedidos.
+- Diffs y registros en `artifacts/verificacion-concurrencia-delegada/`. Se comprobó la eliminación de las cuatro bases temporales. El paso 4 de MAUI sigue pendiente.
+- El propietario aprobó los permisos delegados de Agenda, Reservas y Pedidos.
+- El propietario aprobó individualmente `WelcomePage.cs` como pantalla nueva de entrada. La [guía de demostración](Entregas/Sprints-04-10-Entrega.md#navegación-en-vivo-en-maui) documenta que reingresar desde la bienvenida reinicia el catálogo. Se acepta ese comportamiento para esta entrega.
+
+### Cliente MAUI, paso 4 de pago simulado verificado
+
+- El propietario aprobó el plan y pidió una prueba con dos sesiones y un aviso de simulación visible durante todo el recorrido. `PagoPage.cs` y `PagoViewModel.cs` se reutilizan desde Mis pedidos y Mis reservas. El aviso fijo «SIMULACIÓN LOCAL» y «Sin dinero real» queda encima del área desplazable. Las tarjetas consultan el pago existente y ofrecen Pagar, Continuar pago, Ver pago o Nuevo intento según corresponda.
+- El cliente consulta `GET /api/pagos` y `GET /api/pagos/{id}`, crea el intento con `POST /api/pagos` y simula su resultado con `POST /api/pagos/{id}/simular`. Mientras el pago está pendiente y la pantalla es visible, consulta el detalle cada dos segundos. Los resultados aprobado y rechazado aparecen en la misma pantalla y la tarjeta se actualiza al volver.
+- En MAUI para Windows se dejó abierto el pago pendiente del cliente. El titular entró con sus propias credenciales y aprobó ese mismo pago por HTTP. El sondeo del cliente recibió APROBADO 1,314 segundos después y la pantalla lo mostró sin interacción. En un caso separado, el titular ganó la carrera y la solicitud del cliente devolvió 409. La consulta inmediata recuperó APROBADO y la pantalla mostró ese resultado.
+- Se verificaron la recuperación de un pendiente, el rechazo seguido de un intento nuevo, la reapertura de un pago aprobado, el paso de una reserva pendiente a confirmada y pagable, y el mensaje de la API al deshabilitar la simulación con 403. Un proxy temporal descartó las respuestas del alta y de la simulación. El cliente reenvió la misma `ClaveOperacion` y el mismo `EventoId` con su resultado. Las respuestas idempotentes recuperaron el mismo pago.
+- La solución compiló con 0 errores y 0 advertencias. El SHA-256 de los 113 archivos de la API coincidió y OpenAPI conservó las 83 operaciones. Dos corridas de `Probar-CicloCompleto.ps1 -Empleados` pasaron 43 grupos cada una. Se verificó la eliminación de las cuatro bases de prueba. Evidencia en `artifacts/app-paso4-pago/`.
+- El propietario aprobó el paso 4 tras verificar la aprobación desde otra sesión y el 409.
+
+### Cliente MAUI, paso 5 de comprobante y panel verificado
+
+- El propietario aprobó implementar la consulta, el panel y la emisión. Pidió repetir el recorrido completo de una reserva con Recepcionista y que la ayuda de formato del formulario dejara la validación de emisión a la API.
+- `ComprobantePage.cs` se abre desde el pago aprobado. Consulta `GET /api/pagos/{id}/comprobante`, con el ID del pago. Ante 404, muestra «Pendiente de emisión por el prestador» y ofrece Actualizar. Al emitirse, muestra serie, correlativo, emisor, receptor, fecha y monto. El aviso «SIMULACIÓN LOCAL — SIN VALIDEZ TRIBUTARIA» permanece visible.
+- `PanelPrestadorPage.cs` y `PanelPrestadorViewModel.cs` muestran los negocios del titular y las colaboraciones vigentes. Inicio ofrece Panel del prestador según `GET /api/cuenta` y `GET /api/cuenta/negocios-colaborador`. El negocio seleccionado determina las vistas disponibles. Titular, Recepcionista y Encargado pueden confirmar reservas con la `Version` recibida. Titular, Pedidos y Encargado pueden consultar pedidos. El titular puede emitir comprobantes de pagos de su negocio.
+- `EmitirComprobantePage.cs` y `EmitirComprobanteViewModel.cs` envían `POST /api/pagos/{id}/comprobante` para una boleta o factura. Windows MAUI mostró los rechazos reales de la API al enviar una factura con DNI (400) y una factura con receptor válido cuando el titular aún no tenía RUC (409). Ante un 409 o una respuesta incierta, la app consulta si ya existe el comprobante. Para ambas boletas el proxy temporal entregó 502 después de que la API guardó el comprobante con 201. La app recuperó cada comprobante existente con GET 200.
+- Recorridos completos en Windows MAUI sobre una base temporal. El pedido terminó en la factura `F001-000001`. La reserva confirmada por el titular terminó en la boleta `B001-000001` y la confirmada por Recepcionista en `B001-000002`. En las dos reservas pagó el cliente, emitió el titular y consultó el cliente. SQL Server confirmó un comprobante simulado por pago y la cuenta correcta en cada historial de confirmación. La emisión solicitada por Recepcionista devolvió 403. La repetición idéntica por el titular recuperó el mismo comprobante con 200.
+- Compilación de la solución con 0 errores y 0 advertencias. OpenAPI conservó las 83 operaciones y los 113 archivos de la API conservaron su SHA-256. Dos corridas consecutivas de `Probar-CicloCompleto.ps1 -Empleados` pasaron 43 grupos cada una. Dos corridas consecutivas de `Probar-Reservas.ps1` verificaron 201/409 por turno compartido y consulta privada. Se retiró el proxy temporal y se confirmó la eliminación de las cinco bases de prueba. Evidencia en `artifacts/app-paso5-comprobante/`.
+
+### Trabajo pendiente de Direcciones antes de la exposición
+
+- La separación en `DireccionesEndpoints.cs`, `DireccionesDtos.cs` y `DireccionesServicio.cs` quedó completada en la Ronda 1. El caso del 409 ya pasó por HTTP en `artifacts/reestructuracion-grupo3-ronda1/probar-ciclocompleto.log`. Queda pendiente el recorrido manual en Swagger para la exposición.
+- [ ] Probar manualmente en Swagger, sobre una base temporal, la eliminación de una dirección vinculada a una reserva a domicilio. Con la sesión del cliente titular, crear una dirección propia, marcarla como predeterminada y usar su `direccionId` al reservar un turno a domicilio. Ejecutar `DELETE /api/cuenta/direcciones/{id}` y comprobar HTTP 409 con el detalle «La dirección está marcada como predeterminada o se usa en una reserva.». Volver a consultar las direcciones y la reserva para confirmar que la dirección, su marca de predeterminada y el vínculo con la reserva se conservaron.

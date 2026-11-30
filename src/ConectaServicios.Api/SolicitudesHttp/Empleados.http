@@ -1,0 +1,39 @@
+@base = http://localhost:5143
+@tokenDueno = PEGAR_TOKEN_DEL_DUENO
+@tokenEmpleado = PEGAR_TOKEN_DEL_EMPLEADO
+@negocioId = 1
+@cuentaEmpleadoId = 2
+
+### El empleado debe tener una cuenta activa. Solo el dueño agrega al equipo.
+POST {{base}}/api/negocios/{{negocioId}}/empleados
+Authorization: Bearer {{tokenDueno}}
+Content-Type: application/json
+
+{"correo":"empleado@example.invalid","rol":"RECEPCIONISTA"}
+
+### Equipo
+GET {{base}}/api/negocios/{{negocioId}}/empleados
+Authorization: Bearer {{tokenDueno}}
+
+### Cambiar rol o reactivar
+PUT {{base}}/api/negocios/{{negocioId}}/empleados/{{cuentaEmpleadoId}}
+Authorization: Bearer {{tokenDueno}}
+Content-Type: application/json
+
+{"rol":"ENCARGADO","activo":true}
+
+### Menú del empleado con su propio token
+GET {{base}}/api/cuenta/negocios-colaborador
+Authorization: Bearer {{tokenEmpleado}}
+
+### Contexto para gestionar agenda
+GET {{base}}/api/negocios/{{negocioId}}/agenda/contexto
+Authorization: Bearer {{tokenEmpleado}}
+
+### Revocar; repetir conserva 204 y no duplica auditoría
+DELETE {{base}}/api/negocios/{{negocioId}}/empleados/{{cuentaEmpleadoId}}
+Authorization: Bearer {{tokenDueno}}
+
+### Auditoría
+GET {{base}}/api/negocios/{{negocioId}}/empleados/historial
+Authorization: Bearer {{tokenDueno}}

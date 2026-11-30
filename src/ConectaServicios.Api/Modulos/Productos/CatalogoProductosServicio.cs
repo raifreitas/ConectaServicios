@@ -1,0 +1,76 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace ConectaServicios.Api;
+
+internal sealed class CatalogoProductosServicio(ReservasDb db)
+{
+    internal async Task<IResult> Catalogo(string? buscar, int? negocioId, int? pagina, CancellationToken ct)
+    {
+        var page = pagina ?? 1;
+        var texto = buscar?.Trim() ?? "";
+        if (page is < 1 or > 100000 || texto.Length > 150) return Results.BadRequest();
+        var query = db.Database.SqlQuery<ProductoItem>($"""
+            SELECT p.ProductoId,p.NegocioId,p.CategoriaId,p.Nombre,p.Descripcion,p.Precio,p.ControlaStock,p.StockDisponible,p.Activo
+            FROM dbo.Producto p JOIN dbo.Negocio n ON n.NegocioId=p.NegocioId JOIN dbo.Cuenta c ON c.CuentaId=n.PrestadorId
+            WHERE p.Activo=1 AND n.Estado='ACTIVO' AND c.Estado='ACTIVA' AND ({negocioId} IS NULL OR p.NegocioId={negocioId})
+                AND ({texto}='' OR CHARINDEX({texto},p.Nombre)>0)
+            """);
+        return Results.Ok(new { Total = await query.CountAsync(ct), Pagina = page,
+            Items = await query.OrderBy(p => p.ProductoId).Skip((page - 1) * 20).Take(20).ToListAsync(ct) });
+    }
+
+    internal async Task<IResult> Propios(int negocioId, int cuentaId, CancellationToken ct)
+    {
+        if (!await Negocios.EsPropietario(db, negocioId, cuentaId, ct)) return Results.NotFound();
+        return Results.Ok(await db.Productos.AsNoTracking().Where(p => p.NegocioId == negocioId)
+            .Select(p => new ProductoItem(p.ProductoId, p.NegocioId, p.CategoriaId, p.Nombre,
+                p.Descripcion, p.Precio, p.ControlaStock, p.StockDisponible, p.Activo)).ToListAsync(ct));
+    }
+
+    internal async Task<IResult> Guardar(int negocioId, int? id, DatosProducto datos, int cuenta, CancellationToken ct)
+    {
+        var error = ProductosValidacion.Validar(datos);
+        if (error is not null) return error;
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        if (!await Negocios.BloquearNegocio(db, negocioId, cuenta, ct)) return Results.NotFound();
+        if (await db.Database.SqlQuery<int>($"""
+            SELECT COUNT(*) AS Value FROM dbo.Categoria WITH(HOLDLOCK) WHERE CategoriaId={datos.CategoriaId} AND Ambito IN ('PRODUCTO','AMBOS')
+            """).SingleAsync(ct) != 1) return Results.BadRequest();
+        int result;
+        if (id is null)
+        {
+            var nuevo = new Producto
+            {
+                NegocioId = negocioId,
+                CategoriaId = datos.CategoriaId,
+                Nombre = datos.Nombre.Trim(),
+                Descripcion = DatosPerfil.Opcional(datos.Descripcion),
+                Precio = datos.Precio,
+                ControlaStock = datos.ControlaStock,
+                StockDisponible = datos.StockDisponible,
+                Activo = datos.Activo
+            };
+            db.Productos.Add(nuevo);
+            await db.SaveChangesAsync(ct);
+            result = nuevo.ProductoId;
+        }
+        else
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                IF EXISTS(SELECT 1 FROM dbo.Producto p JOIN dbo.DetalleReservaProducto d ON d.ProductoId=p.ProductoId
+                    JOIN dbo.ReservaProducto r ON r.ReservaProductoId=d.ReservaProductoId
+                    WHERE p.ProductoId={id} AND p.ControlaStock<>{datos.ControlaStock} AND r.Estado='RESERVADA')
+                    THROW 51005,N'Hay reservas de producto pendientes de entrega.',1;
+                """, ct);
+            var changed = await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE dbo.Producto SET CategoriaId={datos.CategoriaId},Nombre={datos.Nombre.Trim()},Descripcion={DatosPerfil.Opcional(datos.Descripcion)},
+                    Precio={datos.Precio},ControlaStock={datos.ControlaStock},StockDisponible={datos.StockDisponible},Activo={datos.Activo}
+                WHERE ProductoId={id} AND NegocioId={negocioId}
+                """, ct);
+            if (changed == 0) return Results.NotFound();
+            result = id.Value;
+        }
+        await tx.CommitAsync(ct);
+        return Results.Ok(new { ProductoId = result });
+    }
+}

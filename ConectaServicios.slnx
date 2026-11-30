@@ -1,0 +1,48 @@
+<Solution>
+  <Folder Name="/Proyecto/">
+    <File Path="README.md" />
+    <File Path="AGENTS.md" />
+  </Folder>
+  <Folder Name="/database/">
+    <File Path="database/001_baseline.sql" />
+    <File Path="database/002_integridad.sql" />
+    <File Path="database/003_demo.sql" />
+    <File Path="database/004_3fn.sql" />
+    <File Path="database/005_ciclo_completo.sql" />
+    <File Path="database/006_seed_presentacion.sql" />
+    <File Path="database/007_cuenta_hash_no_vacio.sql" />
+    <File Path="database/008_empleados_negocio.sql" />
+    <File Path="database/pruebas_integridad.sql" />
+  </Folder>
+  <Folder Name="/scripts/">
+    <File Path="scripts/Preparar-Demo.ps1" />
+    <File Path="scripts/Probar-Reservas.ps1" />
+    <File Path="scripts/Probar-Cuentas.ps1" />
+    <File Path="scripts/Probar-Direcciones-Negocios.ps1" />
+    <File Path="scripts/Probar-Servicios.ps1" />
+    <File Path="scripts/Probar-CicloCompleto.ps1" />
+    <File Path="scripts/Casos-Empleados.ps1" />
+    <File Path="scripts/Actualizar-Base.ps1" />
+    <File Path="scripts/Iniciar-Administrador.ps1" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/ConectaServicios.Api/ConectaServicios.Api.csproj" />
+    <Project Path="src/ConectaServicios.App/ConectaServicios.App.csproj" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/Sprints-API.md" />
+  </Folder>
+  <Folder Name="/docs/Entregas/">
+    <File Path="docs/Entregas/Empleados-Negocio.md" />
+    <File Path="docs/Entregas/Sprints-04-10-Entrega.md" />
+    <File Path="docs/Entregas/Sprint-01-Cuentas.md" />
+  </Folder>
+  <Folder Name="/docs/Revisiones/">
+    <File Path="docs/Revisiones/Revision-entrega-companero.md" />
+    <File Path="docs/Revisiones/Revision-base-datos.md" />
+    <File Path="docs/Revisiones/Aportes-companero-extraidos.md" />
+  </Folder>
+  <Folder Name="/docs/Guias/">
+    <File Path="docs/Guias/Editar-interfaz-MAUI.md" />
+  </Folder>
+</Solution>

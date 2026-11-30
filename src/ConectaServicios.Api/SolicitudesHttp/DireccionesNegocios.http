@@ -1,0 +1,62 @@
+@api = http://localhost:5143
+@token = PEGA_AQUI_EL_ACCESS_TOKEN
+@negocioId = 1
+@direccionId = 1
+
+### Consultar departamentos
+GET {{api}}/api/ubigeos/departamentos
+
+### Consultar provincias de Loreto
+GET {{api}}/api/ubigeos/departamentos/16/provincias
+
+### Consultar distritos de Maynas
+GET {{api}}/api/ubigeos/provincias/1601/distritos
+
+### Listar direcciones propias
+GET {{api}}/api/cuenta/direcciones
+Authorization: Bearer {{token}}
+
+### Crear dirección propia de cliente
+POST {{api}}/api/cuenta/direcciones
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "distritoId": "160101",
+  "linea": "Calle de prueba 123",
+  "referencia": "Cerca de la plaza",
+  "latitud": null,
+  "longitud": null
+}
+
+### Marcar dirección propia como predeterminada
+PUT {{api}}/api/cuenta/direcciones/{{direccionId}}/predeterminada
+Authorization: Bearer {{token}}
+
+### Crear negocio con su primera sede activa
+POST {{api}}/api/negocios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombreComercial": "Mi negocio de prueba",
+  "descripcion": "Descripción opcional",
+  "primeraSede": {
+    "nombre": "Sede principal",
+    "telefono": null,
+    "distritoId": "160101",
+    "linea": "Av. de prueba 456",
+    "referencia": null,
+    "latitud": null,
+    "longitud": null,
+    "ofreceDelivery": false
+  }
+}
+
+### Consultar mis negocios
+GET {{api}}/api/negocios
+Authorization: Bearer {{token}}
+
+### Consultar sedes de un negocio propio
+GET {{api}}/api/negocios/{{negocioId}}/sedes
+Authorization: Bearer {{token}}

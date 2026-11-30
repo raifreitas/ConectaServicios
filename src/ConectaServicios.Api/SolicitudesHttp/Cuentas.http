@@ -1,0 +1,66 @@
+@api = http://localhost:5143
+@correo = prueba.sprint1@example.invalid
+@contrasena = EjemploLocal123!
+# Copia accessToken de registro o login en esta variable, sin comillas.
+@token = PEGA_AQUI_EL_ACCESS_TOKEN
+
+### 1. Registrar una cuenta ficticia. Cambia el correo para repetir con otra cuenta.
+POST {{api}}/api/auth/registro
+Content-Type: application/json
+
+{
+  "correo": "{{correo}}",
+  "contrasena": "{{contrasena}}",
+  "nombres": "Prueba",
+  "apellidoPaterno": "Sprint"
+}
+
+### 2. Iniciar sesión con una cuenta que ya existe.
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{
+  "correo": "{{correo}}",
+  "contrasena": "{{contrasena}}"
+}
+
+### 3. Consultar el perfil y los permisos actuales.
+GET {{api}}/api/cuenta
+Authorization: Bearer {{token}}
+
+### 4. Editar los datos propios.
+PUT {{api}}/api/cuenta
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "correo": "{{correo}}",
+  "nombres": "Prueba editada",
+  "apellidoPaterno": "Sprint",
+  "apellidoMaterno": null,
+  "telefono": "+51999999999"
+}
+
+### 5. Habilitar el perfil de prestador. DNI ficticio único para esta prueba.
+POST {{api}}/api/cuenta/prestador
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "tipoPrestador": "INDEPENDIENTE",
+  "tipoDocumento": "DNI",
+  "numeroDocumento": "87654321",
+  "ruc": null,
+  "razonSocial": null
+}
+
+### 6. Consultar los datos propios de prestador.
+GET {{api}}/api/cuenta/prestador
+Authorization: Bearer {{token}}
+
+### 7. Un cliente o prestador recibe 403 en esta ruta administrativa.
+GET {{api}}/api/administracion/administradores
+Authorization: Bearer {{token}}
+
+### 8. Una solicitud sin token recibe 401.
+GET {{api}}/api/cuenta
