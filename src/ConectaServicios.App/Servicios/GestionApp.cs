@@ -57,7 +57,6 @@ internal sealed partial class GestionApp(ApiClient api, INavigation navigation)
             Text("apellidoMaterno","Apellido materno",p,false), Text("telefono","Teléfono",p,false)],
             async body => { await api.SaveAsync("api/cuenta", body); }, $"Cuenta #{S(p,"cuentaId")} · {S(p,"estado")}");
     }
-    internal Task OpenProfileAsync() => Profile();
     internal Task OpenAddressesAsync() => Addresses();
     private async Task Provider(bool existing)
     {

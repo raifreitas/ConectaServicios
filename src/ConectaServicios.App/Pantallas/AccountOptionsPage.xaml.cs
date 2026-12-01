@@ -6,12 +6,16 @@ internal sealed partial class AccountOptionsPage : ContentPage
     private readonly INavigation parentNavigation;
     private readonly Func<bool, Task<bool>> login;
     private readonly Func<Task> openAccount;
+    private readonly Func<Task> openManagement;
     private readonly Func<Task<bool>> toggleLocation;
     private bool locationEnabled;
     private bool busy;
-    internal AccountOptionsPage(ApiClient api, INavigation parentNavigation, Func<bool, Task<bool>> login, Func<Task> openAccount, Func<Task<bool>> toggleLocation, bool locationEnabled)
+    internal AccountOptionsPage(ApiClient api, INavigation parentNavigation, Func<bool, Task<bool>> login,
+        Func<Task> openAccount, Func<Task> openManagement, Func<Task<bool>> toggleLocation, bool locationEnabled)
     {
         InitializeComponent(); this.api = api; this.parentNavigation = parentNavigation; this.login = login; this.openAccount = openAccount; this.toggleLocation = toggleLocation; this.locationEnabled = locationEnabled;
+        this.openManagement = openManagement;
+        management.IsVisible = api.SignedIn;
         location.Text = locationEnabled ? "Desactivar ubicación" : "Activar ubicación";
         theme.SelectedIndex = Application.Current?.UserAppTheme switch
         {
@@ -73,7 +77,13 @@ internal sealed partial class AccountOptionsPage : ContentPage
         catch (Exception ex) { Ui.Announce(status, ex.Message, true); }
     }
     private async void CloseClicked(object sender, EventArgs e) => await Navigation.PopModalAsync();
-    private async void AccountClicked(object sender, EventArgs e) { await Navigation.PopModalAsync(); await openAccount(); }
+    private async void ManagementClicked(object sender, EventArgs e)
+    {
+        if (busy) return;
+        busy = true;
+        try { await Navigation.PopModalAsync(); await openManagement(); }
+        finally { busy = false; }
+    }
     private async void AddAccountClicked(object sender, EventArgs e)
     {
         if (busy) return; busy = true;
@@ -87,7 +97,7 @@ internal sealed partial class AccountOptionsPage : ContentPage
         {
             await Navigation.PopModalAsync();
             if (!api.SignedIn) await login(true);
-            else await new GestionApp(api, parentNavigation).OpenProfileAsync();
+            else await openAccount();
         }
         finally { busy = false; }
     }

@@ -41,12 +41,7 @@ internal sealed partial class HomePage : ContentPage
         this.api = api;
         InitializeComponent();
         cart.Changed+=UpdateNavigation;
-        management.Clicked += async (_, _) =>
-        {
-            if (!api.SignedIn && !await LoginAsync()) return;
-            await new GestionApp(api, Navigation).OpenProfileAsync();
-        };
-        addresses.Clicked += async (_, _) => await new GestionApp(api, Navigation).OpenAddressesAsync();
+        management.Clicked += async (_, _) => await OpenManagementAsync();
         payments.Clicked += async (_, _) => await new GestionApp(api, Navigation).Payments();
         mapButton.Clicked += async (_, _) => await OpenMapAsync();
         panel.IsVisible = false;
@@ -241,7 +236,6 @@ internal sealed partial class HomePage : ContentPage
         session.Text = api.SignedIn ? "Cerrar sesión" : "Ingresar";
         register.IsVisible = !api.SignedIn;
         management.IsVisible = api.SignedIn;
-        addresses.IsVisible = api.SignedIn;
         payments.IsVisible = api.SignedIn;
         accountHint.Text = api.SignedIn ? "Consulta tus datos, direcciones y opciones de gestión." : "Ingresa para gestionar tus reservas, pedidos y datos.";
         accountHeading.Text = api.SignedIn ? "Mi cuenta" : "Bienvenido a ConectaServicios";
@@ -310,15 +304,28 @@ internal sealed partial class HomePage : ContentPage
     }
     private async void ActivityClicked(object sender, EventArgs e) => await ShowPersonalAsync(HomeView.Bookings);
     private async void OrdersClicked(object sender, EventArgs e) => await ShowPersonalAsync(HomeView.Orders);
-    private async void AccountClicked(object sender, EventArgs e)
+    private async Task OpenAccountAsync()
     {
-        section = MainSection.Account; await ReloadAsync();
+        searching = false;
+        section = MainSection.Account;
+        await ReloadAsync();
     }
+
+    private async Task OpenManagementAsync()
+    {
+        if (navigating || !api.SignedIn) return;
+        navigating = true;
+        try { await new GestionApp(api, Navigation).OpenAsync(); }
+        catch (Exception ex) { Ui.Announce(status, ex.Message, true); }
+        finally { navigating = false; }
+    }
+
     private async void AvatarClicked(object sender, EventArgs e)
     {
         if (openingAccountSheet) return;
         openingAccountSheet = true;
-        try { await Navigation.PushModalAsync(new AccountOptionsPage(api, Navigation, LoginFromAvatarAsync, async () => { searching=false; section=MainSection.Account; await ReloadAsync(); }, ToggleLocationAsync, nearbyLocation is not null)); }
+        try { await Navigation.PushModalAsync(new AccountOptionsPage(api, Navigation, LoginFromAvatarAsync, OpenAccountAsync,
+            OpenManagementAsync, ToggleLocationAsync, nearbyLocation is not null)); }
         finally { openingAccountSheet = false; }
     }
     private void UpdateNavigation()
