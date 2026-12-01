@@ -7,7 +7,7 @@ namespace ConectaServicios.Api;
 internal sealed class CatalogoServicio(ReservasDb db)
 {
     internal async Task<PaginaCatalogo> Buscar(string texto, int? categoriaId, int? negocioId, decimal? precioMin,
-        decimal? precioMax, int? comprador, int pagina, int tamanoPagina, CancellationToken ct)
+        decimal? precioMax, int? comprador, double? latitud, double? longitud, int pagina, int tamanoPagina, CancellationToken ct)
     {
         const string filtros = """
             FROM dbo.Servicio s
@@ -32,10 +32,16 @@ internal sealed class CatalogoServicio(ReservasDb db)
             CompraNegocio.Parametro(comprador)
         ];
         var total = await db.Database.SqlQueryRaw<int>($"SELECT COUNT(*) AS Value {filtros}", parametros).SingleAsync(ct);
-        var items = await db.Database.SqlQueryRaw<ServicioDisponible>($"""
+        const string seleccion = $"""
             SELECT s.ServicioId,s.NegocioId,s.CategoriaId,s.Nombre,s.Descripcion,n.NombreComercial AS Negocio,
-                c.Nombre AS Categoria,s.Precio,s.DuracionMinutos,s.AdmiteDomicilio
-            """ + "\n" + filtros, parametros).OrderBy(s => s.Nombre).ThenBy(s => s.Precio).ThenBy(s => s.ServicioId)
+                c.Nombre AS Categoria,s.Precio,s.DuracionMinutos,s.AdmiteDomicilio,
+                CASE WHEN @lat IS NOT NULL THEN {GeografiaCatalogo.DistanciaServicio} END AS DistanciaMetros
+            """ + "\n" + filtros;
+        var consulta = db.Database.SqlQueryRaw<ServicioDisponible>(seleccion,
+            [.. parametros, GeografiaCatalogo.Latitud(latitud), GeografiaCatalogo.Longitud(longitud)]);
+        var ordenada = latitud is null ? consulta.OrderBy(s => s.Nombre)
+            : consulta.OrderBy(s => s.DistanciaMetros == null).ThenBy(s => s.DistanciaMetros).ThenBy(s => s.Nombre);
+        var items = await ordenada.ThenBy(s => s.Precio).ThenBy(s => s.ServicioId)
             .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina).ToListAsync(ct);
         return new PaginaCatalogo(items, total, pagina, tamanoPagina);
     }
@@ -43,7 +49,7 @@ internal sealed class CatalogoServicio(ReservasDb db)
     internal Task<ServicioDisponible?> Detalle(int id, int? comprador, CancellationToken ct) =>
         db.Database.SqlQueryRaw<ServicioDisponible>("""
             SELECT s.ServicioId,s.NegocioId,s.CategoriaId,s.Nombre,s.Descripcion,n.NombreComercial AS Negocio,
-                c.Nombre AS Categoria,s.Precio,s.DuracionMinutos,s.AdmiteDomicilio
+                c.Nombre AS Categoria,s.Precio,s.DuracionMinutos,s.AdmiteDomicilio,CAST(NULL AS float) AS DistanciaMetros
             FROM dbo.Servicio s
             JOIN dbo.Negocio n ON n.NegocioId=s.NegocioId
             JOIN dbo.Cuenta titular ON titular.CuentaId=n.PrestadorId

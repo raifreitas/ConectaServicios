@@ -12,6 +12,7 @@ builder.Services.AddDbContext<ReservasDb>(options => options.UseSqlServer(connec
 builder.Services.AddScoped<AutenticacionServicio>();
 builder.Services.AddScoped<CategoriasServicio>();
 builder.Services.AddScoped<CatalogoServicio>();
+builder.Services.AddScoped<MapaNegociosServicio>();
 builder.Services.AddScoped<CuentasServicio>();
 builder.Services.AddScoped<DireccionesServicio>();
 builder.Services.AddScoped<AdministradoresServicio>();
@@ -77,6 +78,7 @@ app.UseAuthorization();
 app.MapAutenticacion();
 app.MapCatalogo();
 app.MapMapa();
+app.MapMapaNegocios();
 app.MapCategorias();
 app.MapServicios();
 app.MapReservas();

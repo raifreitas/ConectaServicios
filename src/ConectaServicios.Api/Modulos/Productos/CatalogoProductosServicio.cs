@@ -6,21 +6,29 @@ namespace ConectaServicios.Api;
 
 internal sealed class CatalogoProductosServicio(ReservasDb db)
 {
-    internal async Task<IResult> Catalogo(string? buscar, int? negocioId, int? pagina, int? comprador, CancellationToken ct)
+    internal async Task<IResult> Catalogo(string? buscar, int? negocioId, int? pagina, int? comprador,
+        double? latitud, double? longitud, CancellationToken ct)
     {
         var page = pagina ?? 1;
         var texto = buscar?.Trim() ?? "";
         if (page is < 1 or > 100000 || texto.Length > 150) return Results.BadRequest();
-        var query = db.Database.SqlQueryRaw<ProductoItem>("""
-            SELECT p.ProductoId,p.NegocioId,p.CategoriaId,p.Nombre,p.Descripcion,p.Precio,p.ControlaStock,p.StockDisponible,p.Activo
+        if (!GeografiaCatalogo.UbicacionValida(latitud, longitud))
+            return Results.Problem("Envía latitud y longitud válidas para ordenar por distancia.", statusCode: 400);
+        const string sql = $"""
+            SELECT p.ProductoId,p.NegocioId,p.CategoriaId,p.Nombre,p.Descripcion,p.Precio,p.ControlaStock,p.StockDisponible,p.Activo,
+                CASE WHEN @lat IS NOT NULL THEN {GeografiaCatalogo.DistanciaProducto} END AS DistanciaMetros
             FROM dbo.Producto p JOIN dbo.Negocio n ON n.NegocioId=p.NegocioId JOIN dbo.Cuenta c ON c.CuentaId=n.PrestadorId
             WHERE p.Activo=1 AND n.Estado='ACTIVO' AND c.Estado='ACTIVA' AND (@negocio IS NULL OR p.NegocioId=@negocio)
                 AND (@texto=N'' OR CHARINDEX(@texto,p.Nombre)>0)
-            """ + "\n" + CompraNegocio.FiltroCatalogo,
+            """ + "\n" + CompraNegocio.FiltroCatalogo;
+        var query = db.Database.SqlQueryRaw<ProductoCatalogoItem>(sql,
             new SqlParameter("@negocio", SqlDbType.Int) { Value = (object?)negocioId ?? DBNull.Value },
-            new SqlParameter("@texto", SqlDbType.NVarChar, 150) { Value = texto }, CompraNegocio.Parametro(comprador));
-        return Results.Ok(new { Total = await query.CountAsync(ct), Pagina = page,
-            Items = await query.OrderBy(p => p.ProductoId).Skip((page - 1) * 20).Take(20).ToListAsync(ct) });
+            new SqlParameter("@texto", SqlDbType.NVarChar, 150) { Value = texto }, CompraNegocio.Parametro(comprador),
+            GeografiaCatalogo.Latitud(latitud), GeografiaCatalogo.Longitud(longitud));
+        var ordenada = latitud is null ? query.OrderBy(p => p.ProductoId)
+            : query.OrderBy(p => p.DistanciaMetros == null).ThenBy(p => p.DistanciaMetros).ThenBy(p => p.ProductoId);
+        return Results.Ok(new PaginaProductosCatalogo(await query.CountAsync(ct), page,
+            await ordenada.Skip((page - 1) * 20).Take(20).ToListAsync(ct)));
     }
 
     internal async Task<IResult> Propios(int negocioId, int cuentaId, CancellationToken ct)

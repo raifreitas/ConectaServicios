@@ -16,13 +16,15 @@ internal static class ImagenesEndpoints
 
     private static string? Tipo(string tipo) => tipo.ToLowerInvariant() switch
     {
-        "productos" => "PRODUCTO", "servicios" => "SERVICIO", "cuentas" => "CUENTA", _ => null
+        "productos" => "PRODUCTO", "servicios" => "SERVICIO", "cuentas" => "CUENTA", "negocios" => "NEGOCIO", _ => null
     };
 
     private static async Task<IResult> Obtener(string tipo, int id, ReservasDb db, CancellationToken ct)
     {
         var clave = Tipo(tipo);
         if (clave is null || id < 1) return Results.NotFound();
+        if (clave == "NEGOCIO" && !await db.Negocios.AnyAsync(n => n.NegocioId == id && n.Estado == "ACTIVO"
+            && db.Cuentas.Any(c => c.CuentaId == n.PrestadorId && c.Estado == "ACTIVA"), ct)) return Results.NotFound();
         var imagen = await db.Database.SqlQueryRaw<ImagenLectura>(
             "SELECT Mime, Contenido FROM dbo.Imagen WHERE Tipo={0} AND EntidadId={1}", clave, id).SingleOrDefaultAsync(ct);
         return imagen is null ? Results.NotFound() : Results.File(imagen.Contenido, imagen.Mime);
@@ -31,6 +33,7 @@ internal static class ImagenesEndpoints
     private static async Task<bool> Autorizado(string tipo, int id, int cuenta, ReservasDb db, CancellationToken ct)
     {
         if (tipo == "CUENTA") return id == cuenta;
+        if (tipo == "NEGOCIO") return await db.Negocios.AnyAsync(n => n.NegocioId == id && n.PrestadorId == cuenta, ct);
         if (tipo == "PRODUCTO")
             return await db.Productos.AnyAsync(x => x.ProductoId == id && db.Negocios.Any(n => n.NegocioId == x.NegocioId && n.PrestadorId == cuenta), ct);
         return await db.Servicios.AnyAsync(x => x.ServicioId == id && db.Negocios.Any(n => n.NegocioId == x.NegocioId && n.PrestadorId == cuenta), ct);

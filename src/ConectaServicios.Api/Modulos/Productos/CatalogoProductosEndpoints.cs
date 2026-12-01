@@ -6,16 +6,16 @@ internal static class CatalogoProductosEndpoints
 {
     internal static void MapCatalogoProductos(this WebApplication app)
     {
-        app.MapGet("/api/productos", Catalogo).WithTags("Productos");
+        app.MapGet("/api/productos", Catalogo).WithTags("Productos").Produces<PaginaProductosCatalogo>().ProducesProblem(400);
         var negocio = app.MapGroup("/api/negocios/{negocioId:int}/productos").RequireAuthorization(Permisos.Prestador).WithTags("Productos del negocio");
         negocio.MapGet("", Propios);
         negocio.MapPost("", Crear);
         negocio.MapPut("/{id:int}", Editar);
     }
 
-    private static Task<IResult> Catalogo(string? buscar, int? negocioId, int? pagina,
+    private static Task<IResult> Catalogo(string? buscar, int? negocioId, int? pagina, double? latitud, double? longitud,
         HttpContext contexto, CatalogoProductosServicio servicio, CancellationToken ct) =>
-        servicio.Catalogo(buscar, negocioId, pagina, CompraNegocio.Comprador(contexto), ct);
+        servicio.Catalogo(buscar, negocioId, pagina, CompraNegocio.Comprador(contexto), latitud, longitud, ct);
 
     private static Task<IResult> Propios(int negocioId, ClaimsPrincipal user, CatalogoProductosServicio servicio,
         CancellationToken ct) =>
