@@ -524,3 +524,9 @@ API y MAUI compilan con cero errores y advertencias (artifacts/compilacion-post-
 - Windows y Pixel 7 abrieron el mapa sin ubicación, mostraron la ficha tras el toque y completaron Ver negocio. El Pixel pidió el permiso real y recibió el GPS simulado de Iquitos. El WebView del mapa usa una capa de software solo en Android para evitar el `SIGSEGV` de `libhwui` que se reprodujo al abrir Ver negocio, incluso al cambiar el renderizador del emulador.
 - Con el texto «agua» precargado únicamente en copias de prueba, Buscar mantuvo Inicio y mostró el servicio a 75 m. El botón Mapa mostró cuatro sedes con coincidencias y siete al quitar el filtro. Windows simuló el GPS en la copia de prueba y Android usó el GPS del emulador. La prueba de escritura normal en el Pixel reprodujo el pendiente de Buscar y confirmó `ObjectDisposedException` en `CancellationTokenSource.Cancel()` dentro de `HomePage.SearchAsync`. La corrección de Buscar quedó fuera del cambio.
 - La solución final compiló con 0 errores y 0 advertencias en API, MAUI Windows y MAUI Android. Las capturas, los resultados de la interfaz y los registros quedaron en `artifacts/mapa-negocios-paso3/`.
+
+### Bloqueantes de la demo, paso 1 de Buscar
+
+- Las búsquedas vacías ya no crean un `CancellationTokenSource` de sugerencias. Las búsquedas con texto limpian la referencia antes de desechar su solicitud, incluso al cancelarla o si falla la consulta.
+- Se escribió «agua» en el campo vacío de las compilaciones reales y se activó Buscar. Windows mostró dos productos de agua y el Pixel 7 mostró Entrega programada de agua. Ambos conservaron Inicio con el botón Mapa. En el Pixel se usó el teclado para acceder a los controles de búsqueda por la superposición pendiente.
+- API, Windows y Android compilaron con 0 errores y 0 advertencias. Capturas y registros en `artifacts/bloqueantes/01-buscar/`.

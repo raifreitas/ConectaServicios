@@ -184,12 +184,13 @@ internal sealed partial class HomePage : ContentPage
     private async Task LoadSuggestionsAsync()
     {
         suggestionRequest?.Cancel();
-        using var request=new CancellationTokenSource(); suggestionRequest=request;
         string term=query.Text?.Trim() ?? "";
         int currentSession = api.SessionVersion;
         suggestions.ItemsSource=null;
         searchHint.Text=term.Length==0 ? "Escribe un servicio, producto o negocio." : "Buscando sugerencias…";
         if(term.Length==0) return;
+        using var request = new CancellationTokenSource();
+        suggestionRequest = request;
         try
         {
             await Task.Delay(300,request.Token);
