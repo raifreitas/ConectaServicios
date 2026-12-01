@@ -12,7 +12,7 @@ internal static class AgendaEndpoints
         grupo.MapPut("/horarios/{id:int}", Editar);
         grupo.MapPost("/horarios/{id:int}/turnos", Generar);
         grupo.MapPut("/turnos/{id:int}/bloqueo", Bloquear);
-        app.MapGet("/api/servicios/{id:int}/agenda", Consultar).WithTags("Agenda pública");
+        app.MapGet("/api/servicios/{id:int}/agenda", Consultar).WithTags("Agenda pública").Produces(404);
     }
 
     private static Task<IResult> Listar(int negocioId, ClaimsPrincipal user, AgendaServicio servicio, CancellationToken ct) =>
@@ -34,6 +34,8 @@ internal static class AgendaEndpoints
         AgendaServicio servicio, CancellationToken ct) =>
         servicio.Bloquear(negocioId, id, datos, user.IdCuenta(), ct);
 
-    private static Task<IResult> Consultar(int id, int? profesionalId, AgendaServicio servicio, CancellationToken ct) =>
-        servicio.Consultar(id, profesionalId, ct);
+    private static async Task<IResult> Consultar(int id, int? profesionalId, HttpContext contexto, ReservasDb db,
+        AgendaServicio servicio, CancellationToken ct) =>
+        await CompraNegocio.Vinculada(db, CompraNegocio.Comprador(contexto), null, id, ct)
+            ? Results.NotFound() : await servicio.Consultar(id, profesionalId, ct);
 }

@@ -26,6 +26,7 @@ internal sealed partial class HomePage : ContentPage
     private CancellationTokenSource? activeRequest;
     private HomeView activeView = HomeView.Services;
     private bool navigating;
+    private int catalogSession = -1;
     private int panelSession = -1;
     private bool canOpenPanel;
     private bool openingAccountSheet;
@@ -115,6 +116,13 @@ internal sealed partial class HomePage : ContentPage
         await ReloadAsync();
     }
 
+    private async Task<bool> LoginFromAvatarAsync(bool startInRegistrationMode)
+    {
+        bool signedIn = await LoginAsync(startInRegistrationMode);
+        if (signedIn) await ReloadAsync();
+        return signedIn;
+    }
+
     private async Task ShowPersonalAsync(HomeView view)
     {
         if (navigating) return;
@@ -182,6 +190,7 @@ internal sealed partial class HomePage : ContentPage
         suggestionRequest?.Cancel();
         using var request=new CancellationTokenSource(); suggestionRequest=request;
         string term=query.Text?.Trim() ?? "";
+        int currentSession = api.SessionVersion;
         suggestions.ItemsSource=null;
         searchHint.Text=term.Length==0 ? "Escribe un servicio, producto o negocio." : "Buscando sugerencias…";
         if(term.Length==0) return;
@@ -193,7 +202,7 @@ internal sealed partial class HomePage : ContentPage
             {
                 string lat=nearbyLocation.Latitude.ToString(CultureInfo.InvariantCulture);
                 string lon=nearbyLocation.Longitude.ToString(CultureInfo.InvariantCulture);
-                var node=await api.ReadAsync($"api/catalogo/mapa?tipo={(activeView==HomeView.Products ? "productos" : "servicios")}&buscar={Uri.EscapeDataString(term)}&latitud={lat}&longitud={lon}&radioMetros={nearbyRadii[nearbyRadius.SelectedIndex]}",request.Token,false);
+                var node=await api.ReadAsync($"api/catalogo/mapa?tipo={(activeView==HomeView.Products ? "productos" : "servicios")}&buscar={Uri.EscapeDataString(term)}&latitud={lat}&longitud={lon}&radioMetros={nearbyRadii[nearbyRadius.SelectedIndex]}",request.Token,api.SignedIn);
                 var result=node.Deserialize<MapResults>(new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
                 found=result.Items.GroupBy(x=>x.ItemId).Select(x=>new SearchSuggestion($"⌖  {x.First().Nombre} · {x.First().Negocio}",x.First().Nombre)).ToArray();
             }
@@ -208,7 +217,7 @@ internal sealed partial class HomePage : ContentPage
                 found=result.Items.Select(x=>new SearchSuggestion($"✦  {x.Nombre} · {x.Negocio}",x.Nombre)).ToArray();
             }
             request.Token.ThrowIfCancellationRequested();
-            if(!searching) return;
+            if(!searching || currentSession != api.SessionVersion) return;
             suggestions.ItemsSource=found;
             searchHint.Text=found.Length==0 ? "Sin sugerencias. Pulsa buscar para ver todos los resultados." : $"{found.Length} sugerencias · toca una para buscar";
         }
@@ -315,7 +324,7 @@ internal sealed partial class HomePage : ContentPage
     {
         if (openingAccountSheet) return;
         openingAccountSheet = true;
-        try { await Navigation.PushModalAsync(new AccountOptionsPage(api, Navigation, LoginAsync, async () => { searching=false; section=MainSection.Account; await ReloadAsync(); }, ToggleLocationAsync, nearbyLocation is not null)); }
+        try { await Navigation.PushModalAsync(new AccountOptionsPage(api, Navigation, LoginFromAvatarAsync, async () => { searching=false; section=MainSection.Account; await ReloadAsync(); }, ToggleLocationAsync, nearbyLocation is not null)); }
         finally { openingAccountSheet = false; }
     }
     private void UpdateNavigation()
@@ -341,6 +350,15 @@ internal sealed partial class HomePage : ContentPage
         activeRequest?.Cancel();
         using var request = new CancellationTokenSource();
         activeRequest = request;
+        int currentSession = api.SessionVersion;
+        if (catalogSession != currentSession)
+        {
+            catalogSession = currentSession;
+            serviceCatalog.Page = productCatalog.Page = 1;
+            serviceCatalog.PageCount = productCatalog.PageCount = 1;
+            suggestionRequest?.Cancel();
+            suggestions.ItemsSource = null;
+        }
         UpdateHeader();
         list.ItemsSource = null;
         Ui.Announce(status, "Cargando…");
@@ -376,12 +394,14 @@ internal sealed partial class HomePage : ContentPage
             {
                 var page = await api.SearchProductsAsync(productCatalog.Query, productCatalog.Page, request.Token);
                 request.Token.ThrowIfCancellationRequested();
+                if (currentSession != api.SessionVersion) return;
                 ShowCatalogPage(productCatalog, page.Items, page.Total, page.Pagina, ApiClient.ProductPageSize, "producto", ProductView);
             }
             else
             {
                 var page = await api.SearchAsync(serviceCatalog.Query, serviceCatalog.Page, request.Token);
                 request.Token.ThrowIfCancellationRequested();
+                if (currentSession != api.SessionVersion) return;
                 ShowCatalogPage(serviceCatalog, page.Items, page.Total, page.Pagina, page.TamanoPagina, "servicio", ServiceView);
             }
             await RefreshPanelAccessAsync(request.Token);

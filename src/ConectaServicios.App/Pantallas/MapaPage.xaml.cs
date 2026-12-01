@@ -45,7 +45,7 @@ internal sealed partial class MapaPage : ContentPage
         try
         {
             string nearby=userLocation is null ? "" : $"&latitud={userLocation.Latitude.ToString(CultureInfo.InvariantCulture)}&longitud={userLocation.Longitude.ToString(CultureInfo.InvariantCulture)}&radioMetros={radii[radius.SelectedIndex]}";
-            var node=await api.ReadAsync($"api/catalogo/mapa?tipo={(products ? "productos" : "servicios")}&buscar={Uri.EscapeDataString(query.Text?.Trim() ?? "")}&pagina={page}{nearby}",current.Token,false);
+            var node=await api.ReadAsync($"api/catalogo/mapa?tipo={(products ? "productos" : "servicios")}&buscar={Uri.EscapeDataString(query.Text?.Trim() ?? "")}&pagina={page}{nearby}",current.Token,api.SignedIn);
             var result=node.Deserialize<MapResults>(new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
             current.Token.ThrowIfCancellationRequested(); selection.ItemsSource=result.Items;
             pageInfo.Text=$"{page} / {Math.Max(1,(result.Total+49)/50)}";

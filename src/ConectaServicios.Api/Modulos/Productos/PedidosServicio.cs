@@ -39,6 +39,8 @@ internal sealed class PedidosServicio(ReservasDb db)
             JOIN dbo.Cuenta c ON c.CuentaId=n.PrestadorId WHERE n.NegocioId={datos.NegocioId} AND n.Estado='ACTIVO' AND c.Estado='ACTIVA'
             """).SingleOrDefaultAsync(ct);
         if (existe == 0) return Results.NotFound();
+        if (await CompraNegocio.Vinculada(db, cuenta, datos.NegocioId, null, ct))
+            return CompraNegocio.Prohibida();
         var anterior = await db.Database.SqlQuery<int>($"""
             SELECT ReservaProductoId AS Value FROM dbo.ReservaProducto WHERE ClaveOperacion={datos.ClaveOperacion} AND ClienteId={cuenta}
             """).SingleOrDefaultAsync(ct);

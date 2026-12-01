@@ -99,14 +99,14 @@ public sealed partial class ApiClient
 
     public Task<ServicePageResult> SearchAsync(string query, int page, CancellationToken ct) =>
         RequestAsync<ServicePageResult>(HttpMethod.Get,
-            "api/servicios?buscar=" + Uri.EscapeDataString(query) + $"&pagina={page}&tamanoPagina=20", ct: ct);
+            "api/servicios?buscar=" + Uri.EscapeDataString(query) + $"&pagina={page}&tamanoPagina=20", authenticated: SignedIn, ct: ct);
 
     public Task<ProductPageResult> SearchProductsAsync(string query, int page, CancellationToken ct) =>
         RequestAsync<ProductPageResult>(HttpMethod.Get,
-            "api/productos?buscar=" + Uri.EscapeDataString(query) + $"&pagina={page}", ct: ct);
+            "api/productos?buscar=" + Uri.EscapeDataString(query) + $"&pagina={page}", authenticated: SignedIn, ct: ct);
 
     public Task<Slot[]> SlotsAsync(int serviceId, CancellationToken ct) =>
-        RequestAsync<Slot[]>(HttpMethod.Get, $"api/servicios/{serviceId}/agenda", ct: ct);
+        RequestAsync<Slot[]>(HttpMethod.Get, $"api/servicios/{serviceId}/agenda", authenticated: SignedIn, ct: ct);
 
     public Task<Booking[]> MyBookingsAsync(CancellationToken ct) =>
         RequestAsync<Booking[]>(HttpMethod.Get, "api/reservas", authenticated: true, ct: ct);

@@ -1,20 +1,24 @@
+using System.Data;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace ConectaServicios.Api;
 
 internal sealed class CatalogoProductosServicio(ReservasDb db)
 {
-    internal async Task<IResult> Catalogo(string? buscar, int? negocioId, int? pagina, CancellationToken ct)
+    internal async Task<IResult> Catalogo(string? buscar, int? negocioId, int? pagina, int? comprador, CancellationToken ct)
     {
         var page = pagina ?? 1;
         var texto = buscar?.Trim() ?? "";
         if (page is < 1 or > 100000 || texto.Length > 150) return Results.BadRequest();
-        var query = db.Database.SqlQuery<ProductoItem>($"""
+        var query = db.Database.SqlQueryRaw<ProductoItem>("""
             SELECT p.ProductoId,p.NegocioId,p.CategoriaId,p.Nombre,p.Descripcion,p.Precio,p.ControlaStock,p.StockDisponible,p.Activo
             FROM dbo.Producto p JOIN dbo.Negocio n ON n.NegocioId=p.NegocioId JOIN dbo.Cuenta c ON c.CuentaId=n.PrestadorId
-            WHERE p.Activo=1 AND n.Estado='ACTIVO' AND c.Estado='ACTIVA' AND ({negocioId} IS NULL OR p.NegocioId={negocioId})
-                AND ({texto}='' OR CHARINDEX({texto},p.Nombre)>0)
-            """);
+            WHERE p.Activo=1 AND n.Estado='ACTIVO' AND c.Estado='ACTIVA' AND (@negocio IS NULL OR p.NegocioId=@negocio)
+                AND (@texto=N'' OR CHARINDEX(@texto,p.Nombre)>0)
+            """ + "\n" + CompraNegocio.FiltroCatalogo,
+            new SqlParameter("@negocio", SqlDbType.Int) { Value = (object?)negocioId ?? DBNull.Value },
+            new SqlParameter("@texto", SqlDbType.NVarChar, 150) { Value = texto }, CompraNegocio.Parametro(comprador));
         return Results.Ok(new { Total = await query.CountAsync(ct), Pagina = page,
             Items = await query.OrderBy(p => p.ProductoId).Skip((page - 1) * 20).Take(20).ToListAsync(ct) });
     }

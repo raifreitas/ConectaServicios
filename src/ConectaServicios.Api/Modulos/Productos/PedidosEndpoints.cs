@@ -7,7 +7,8 @@ internal static class PedidosEndpoints
     internal static void MapPedidos(this WebApplication app)
     {
         var reservas = app.MapGroup("/api/reservas-productos").RequireAuthorization(Permisos.CuentaActiva).WithTags("Reservas de productos");
-        reservas.MapPost("", Reservar).RequireAuthorization(Permisos.Cliente).Produces(StatusCodes.Status201Created);
+        reservas.MapPost("", Reservar).RequireAuthorization(Permisos.Cliente)
+            .Produces(StatusCodes.Status201Created).ProducesProblem(403).ProducesProblem(409);
         reservas.MapGet("", Mias).RequireAuthorization(Permisos.Cliente);
         reservas.MapGet("/{id:int}", Detalle);
         reservas.MapPut("/{id:int}/estado", Estado);

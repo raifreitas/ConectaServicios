@@ -7,11 +7,11 @@ internal static class CatalogoEndpoints
         var catalogo = app.MapGroup("/api/servicios").WithTags("Catálogo de Iquitos");
         catalogo.MapGet("", Buscar).Produces<PaginaCatalogo>().ProducesProblem(400);
         catalogo.MapGet("/{id:int}", Detalle).Produces<ServicioDisponible>().ProducesProblem(404);
-        catalogo.MapGet("/{id:int}/turnos", ListarTurnos).Produces<List<TurnoDisponible>>();
+        catalogo.MapGet("/{id:int}/turnos", ListarTurnos).Produces<List<TurnoDisponible>>().Produces(404);
     }
 
     private static async Task<IResult> Buscar(string? buscar, int? categoriaId, int? negocioId, decimal? precioMin,
-        decimal? precioMax, CatalogoServicio catalogo, CancellationToken ct, int pagina = 1, int tamanoPagina = 20)
+        decimal? precioMax, HttpContext contexto, CatalogoServicio catalogo, CancellationToken ct, int pagina = 1, int tamanoPagina = 20)
     {
         var texto = buscar?.Trim() ?? "";
         if (texto.Length > 150) return Results.Problem("La búsqueda admite hasta 150 caracteres.", statusCode: 400);
@@ -24,15 +24,17 @@ internal static class CatalogoEndpoints
             || (precioMin.HasValue && precioMax.HasValue && precioMin > precioMax))
             return Results.Problem("Revisa los filtros de categoría y negocio. Los precios deben estar entre 0 y 99999999.99 y tener como máximo dos decimales.", statusCode: 400);
 
-        return Results.Ok(await catalogo.Buscar(texto, categoriaId, negocioId, precioMin, precioMax, pagina, tamanoPagina, ct));
+        return Results.Ok(await catalogo.Buscar(texto, categoriaId, negocioId, precioMin, precioMax,
+            CompraNegocio.Comprador(contexto), pagina, tamanoPagina, ct));
     }
 
-    private static async Task<IResult> Detalle(int id, CatalogoServicio catalogo, CancellationToken ct)
+    private static async Task<IResult> Detalle(int id, HttpContext contexto, CatalogoServicio catalogo, CancellationToken ct)
     {
-        var servicio = await catalogo.Detalle(id, ct);
+        var servicio = await catalogo.Detalle(id, CompraNegocio.Comprador(contexto), ct);
         return servicio is null ? Results.NotFound() : Results.Ok(servicio);
     }
 
-    private static async Task<IResult> ListarTurnos(int id, CatalogoServicio catalogo, CancellationToken ct) =>
-        Results.Ok(await catalogo.ListarTurnos(id, ct));
+    private static async Task<IResult> ListarTurnos(int id, HttpContext contexto, ReservasDb db, CatalogoServicio catalogo, CancellationToken ct) =>
+        await CompraNegocio.Vinculada(db, CompraNegocio.Comprador(contexto), null, id, ct)
+            ? Results.NotFound() : Results.Ok(await catalogo.ListarTurnos(id, ct));
 }

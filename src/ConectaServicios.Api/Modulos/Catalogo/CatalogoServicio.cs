@@ -7,7 +7,7 @@ namespace ConectaServicios.Api;
 internal sealed class CatalogoServicio(ReservasDb db)
 {
     internal async Task<PaginaCatalogo> Buscar(string texto, int? categoriaId, int? negocioId, decimal? precioMin,
-        decimal? precioMax, int pagina, int tamanoPagina, CancellationToken ct)
+        decimal? precioMax, int? comprador, int pagina, int tamanoPagina, CancellationToken ct)
     {
         const string filtros = """
             FROM dbo.Servicio s
@@ -22,13 +22,14 @@ internal sealed class CatalogoServicio(ReservasDb db)
               AND (@negocioId IS NULL OR s.NegocioId=@negocioId)
               AND (@precioMin IS NULL OR s.Precio>=@precioMin)
               AND (@precioMax IS NULL OR s.Precio<=@precioMax)
-            """;
+            """ + "\n" + CompraNegocio.FiltroCatalogo;
         object[] parametros = [
             new SqlParameter("@texto", SqlDbType.NVarChar, 150) { Value = texto },
             new SqlParameter("@categoriaId", SqlDbType.Int) { Value = (object?)categoriaId ?? DBNull.Value },
             new SqlParameter("@negocioId", SqlDbType.Int) { Value = (object?)negocioId ?? DBNull.Value },
             new SqlParameter("@precioMin", SqlDbType.Decimal) { Precision = 10, Scale = 2, Value = (object?)precioMin ?? DBNull.Value },
-            new SqlParameter("@precioMax", SqlDbType.Decimal) { Precision = 10, Scale = 2, Value = (object?)precioMax ?? DBNull.Value }
+            new SqlParameter("@precioMax", SqlDbType.Decimal) { Precision = 10, Scale = 2, Value = (object?)precioMax ?? DBNull.Value },
+            CompraNegocio.Parametro(comprador)
         ];
         var total = await db.Database.SqlQueryRaw<int>($"SELECT COUNT(*) AS Value {filtros}", parametros).SingleAsync(ct);
         var items = await db.Database.SqlQueryRaw<ServicioDisponible>($"""
@@ -39,18 +40,18 @@ internal sealed class CatalogoServicio(ReservasDb db)
         return new PaginaCatalogo(items, total, pagina, tamanoPagina);
     }
 
-    internal Task<ServicioDisponible?> Detalle(int id, CancellationToken ct) =>
-        db.Database.SqlQuery<ServicioDisponible>($"""
+    internal Task<ServicioDisponible?> Detalle(int id, int? comprador, CancellationToken ct) =>
+        db.Database.SqlQueryRaw<ServicioDisponible>("""
             SELECT s.ServicioId,s.NegocioId,s.CategoriaId,s.Nombre,s.Descripcion,n.NombreComercial AS Negocio,
                 c.Nombre AS Categoria,s.Precio,s.DuracionMinutos,s.AdmiteDomicilio
             FROM dbo.Servicio s
             JOIN dbo.Negocio n ON n.NegocioId=s.NegocioId
             JOIN dbo.Cuenta titular ON titular.CuentaId=n.PrestadorId
             JOIN dbo.Categoria c ON c.CategoriaId=s.CategoriaId
-            WHERE s.ServicioId={id} AND s.Activo=1 AND n.Estado='ACTIVO' AND titular.Estado='ACTIVA'
+            WHERE s.ServicioId=@id AND s.Activo=1 AND n.Estado='ACTIVO' AND titular.Estado='ACTIVA'
               AND EXISTS (SELECT 1 FROM dbo.Sede sd JOIN dbo.Direccion d ON d.DireccionId=sd.DireccionId
                           WHERE sd.NegocioId=n.NegocioId AND sd.Activa=1 AND d.DistritoId='160101')
-            """).SingleOrDefaultAsync(ct);
+            """ + "\n" + CompraNegocio.FiltroCatalogo, new SqlParameter("@id", id), CompraNegocio.Parametro(comprador)).SingleOrDefaultAsync(ct);
 
     internal Task<List<TurnoDisponible>> ListarTurnos(int id, CancellationToken ct)
     {

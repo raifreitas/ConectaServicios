@@ -62,6 +62,8 @@ internal sealed class ReservasServicio(ReservasDb db)
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         try
         {
+            if (await CompraNegocio.Vinculada(db, cliente, null, datos.ServicioId, ct))
+                return CompraNegocio.Prohibida();
             // El índice filtrado arbitra la ocupación y conserva reservas canceladas y rechazadas.
             await db.Database.ExecuteSqlRawAsync(guardar, [new SqlParameter("@servicio", datos.ServicioId),
                 new SqlParameter("@turno", datos.TurnoId), new SqlParameter("@cliente", cliente), id], ct);

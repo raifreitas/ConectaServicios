@@ -25,7 +25,7 @@ internal sealed partial class ProductDetailPage : ContentPage
         base.OnAppearing();
         try
         {
-            var businesses = await api.ReadAsync($"api/catalogo/mapa?tipo=productos&buscar={Uri.EscapeDataString(product.Nombre)}",authenticated:false);
+            var businesses = await api.ReadAsync($"api/catalogo/mapa?tipo=productos&buscar={Uri.EscapeDataString(product.Nombre)}",authenticated:api.SignedIn);
             var places = businesses["items"]?.AsArray();
             sellerName = places?.FirstOrDefault(x => x?["negocioId"]?.GetValue<int>() == product.NegocioId)?["negocio"]?.ToString() ?? "Negocio registrado";
             seller.Text = sellerName;

@@ -16,11 +16,13 @@ internal static class MapaEndpoints
         app.MapGet("/api/catalogo/mapa", Buscar)
             .WithTags("Mapa del catálogo").Produces<PaginaMapa>().ProducesProblem(400);
         app.MapGet("/api/catalogo/negocios/{negocioId:int}/sedes-recojo", SedesRecojo)
-            .WithTags("Mapa del catálogo").Produces<IReadOnlyList<SedeRecojoPublica>>();
+            .WithTags("Mapa del catálogo").Produces<IReadOnlyList<SedeRecojoPublica>>().Produces(404);
     }
 
-    private static async Task<IResult> SedesRecojo(int negocioId,ReservasDb db,CancellationToken ct)
+    private static async Task<IResult> SedesRecojo(int negocioId, HttpContext contexto, ReservasDb db, CancellationToken ct)
     {
+        if (await CompraNegocio.Vinculada(db, CompraNegocio.Comprador(contexto), negocioId, null, ct))
+            return Results.NotFound();
         var sites=await db.Database.SqlQuery<SedeRecojoPublica>($"""
             SELECT sd.SedeId,sd.Nombre,d.Linea AS Direccion FROM dbo.Sede sd
             JOIN dbo.Direccion d ON d.DireccionId=sd.DireccionId
@@ -31,9 +33,11 @@ internal static class MapaEndpoints
         return Results.Ok(sites);
     }
 
-    private static async Task<IResult> Buscar(string? tipo, string? buscar, int? pagina, double? latitud, double? longitud, int? radioMetros, ReservasDb db, CancellationToken ct)
+    private static async Task<IResult> Buscar(string? tipo, string? buscar, int? pagina, double? latitud, double? longitud,
+        int? radioMetros, HttpContext contexto, ReservasDb db, CancellationToken ct)
     {
         const int pageSize = 50;
+        var comprador = CompraNegocio.Comprador(contexto);
         var kind = tipo?.Trim().ToLowerInvariant() ?? "servicios";
         var query = buscar?.Trim() ?? "";
         int page = pagina ?? 1;
@@ -70,12 +74,13 @@ internal static class MapaEndpoints
                     .STDistance(geography::Point(@lat,@lon,4326)) END <= @radio
             AND (@texto=N'' OR CHARINDEX(@texto,i.Nombre)>0 OR CHARINDEX(@texto,n.NombreComercial)>0 OR CHARINDEX(@texto,c.Nombre)>0)
             {serviceSite}
+            {CompraNegocio.FiltroCatalogo}
             """;
         SqlParameter[] Parameters() => [
             new("@texto",SqlDbType.NVarChar,150) { Value=query },
             new("@lat",SqlDbType.Float) { Value=latitude },
             new("@lon",SqlDbType.Float) { Value=longitude },
-            new("@radio",SqlDbType.Int) { Value=radius }];
+            new("@radio",SqlDbType.Int) { Value=radius }, CompraNegocio.Parametro(comprador)];
         string countSql = "SELECT COUNT(*) AS Value " + from;
         string itemsSql = $"""
             SELECT i.{key} AS ItemId,n.NegocioId,sd.SedeId,i.Nombre,n.NombreComercial AS Negocio,

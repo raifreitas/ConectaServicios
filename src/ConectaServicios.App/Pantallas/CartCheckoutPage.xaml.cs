@@ -37,7 +37,7 @@ internal sealed partial class CartCheckoutPage : ContentPage
             }
             else
             {
-                var sites=await api.ReadAsync($"api/catalogo/negocios/{businessId}/sedes-recojo",authenticated:false);
+                var sites=await api.ReadAsync($"api/catalogo/negocios/{businessId}/sedes-recojo",authenticated:api.SignedIn);
                 choices=sites.AsArray().Select(x=>new CartDestination(x!["sedeId"]!.GetValue<int>(),
                     $"{x["nombre"]} · {x["direccion"]}")).ToArray();
             }
