@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://tile.openstreetmap.org data:">
+  <title>Mapa de negocios</title>
+  <style>
+    /* leaflet CSS */
+    html, body, #mapa { height: 100%; margin: 0; }
+    #mapa { background: #e7eff3; }
+    .pin-sede {
+      width: 22px;
+      height: 22px;
+      box-sizing: border-box;
+      background: #bb4429;
+      border: 2px solid #fff;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 1px 4px #17304294;
+    }
+    .pin-vinculado .pin-sede { background: #203d51; }
+    .pin-sede::after {
+      content: "";
+      display: block;
+      background: #fff;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin: 6px auto;
+    }
+    #aviso {
+      position: absolute;
+      z-index: 1000;
+      top: 8px;
+      right: 8px;
+      max-width: 68%;
+      padding: 7px;
+      background: #fff;
+      color: #173042;
+      font: 12px system-ui, sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="mapa" aria-label="Sedes de negocios"></div>
+  <div id="aviso" role="status" hidden>Sin mosaicos de OpenStreetMap. Puedes abrir los pines del catálogo.</div>
+  <script>/* leaflet JS */
+  </script>
+  <script>
+    const ubicacion = /* ubicacion */;
+    const iquitos = [-3.749322, -73.244409];
+    const punto = ubicacion ? [ubicacion.latitude, ubicacion.longitude] : null;
+    const contenedor = document.getElementById('mapa');
+    const mapa = L.map(contenedor, { minZoom: 3, maxBounds: [[-85, -179.99], [85, 179.99]] })
+      .setView(punto || iquitos, 14);
+    mapa.attributionControl.setPrefix(false);
+
+    const aviso = document.getElementById('aviso');
+    const espera = window.setTimeout(() => { aviso.hidden = false; }, 6000);
+    const mosaicos = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>'
+    });
+    mosaicos.on('tileload', () => { window.clearTimeout(espera); aviso.hidden = true; });
+    mosaicos.addTo(mapa);
+    if (punto) {
+      const ubicacionPane = mapa.createPane('miUbicacion');
+      ubicacionPane.style.zIndex = 640;
+      ubicacionPane.style.pointerEvents = 'none';
+      L.circleMarker(punto, { pane: 'miUbicacion', interactive: false, radius: 7, color: '#fff', weight: 2,
+        fillColor: '#1265f7', fillOpacity: 1 }).addTo(mapa);
+    }
+
+    const pines = L.layerGroup().addTo(mapa);
+    let circulo = null;
+    let solicitudVentana;
+
+    function avisar(ruta) {
+      window.location.assign('https://mapa.conectaservicios.invalid/' + ruta);
+    }
+
+    function ventana() {
+      const area = mapa.getBounds();
+      const limites = [Math.max(-90, area.getSouth()), Math.max(-180, area.getWest()),
+        Math.min(90, area.getNorth()), Math.min(180, area.getEast())];
+      avisar('ventana/' + limites.map(x => x.toFixed(6)).join('/'));
+    }
+
+    function programarVentana() {
+      window.clearTimeout(solicitudVentana);
+      solicitudVentana = window.setTimeout(ventana, 280);
+    }
+
+    function mostrarSedes(sedes) {
+      pines.clearLayers();
+      for (const sede of sedes) {
+        const etiqueta = sede.vinculo === 'TITULAR' ? ' · Tu negocio' : sede.vinculo === 'EMPLEADO' ? ' · Colaboras aquí' : '';
+        const nombre = sede.nombre + ' · ' + sede.sede + etiqueta;
+        const icono = L.divIcon({
+          className: sede.vinculo === 'NINGUNO' ? 'marcador-sede' : 'marcador-sede pin-vinculado',
+          html: '<div class="pin-sede"></div>', iconSize: [26, 26], iconAnchor: [13, 24]
+        });
+        const marcador = L.marker([sede.latitud, sede.longitud], { icon: icono, title: nombre });
+        marcador.on('click', () => avisar('sede/' + sede.sedeId));
+        marcador.addTo(pines);
+        marcador.getElement().setAttribute('aria-label', nombre);
+      }
+      return true;
+    }
+
+    function mostrarRadio(radio) {
+      if (circulo) circulo.remove();
+      circulo = radio && punto ? L.circle(punto, { radius: radio, color: '#1265f7', fillOpacity: 0.11 }).addTo(mapa) : null;
+      if (circulo) mapa.fitBounds(circulo.getBounds(), { padding: [18, 18], maxZoom: 18, animate: false });
+      return true;
+    }
+
+    mapa.on('moveend', programarVentana);
+    new ResizeObserver(() => mapa.invalidateSize({ pan: false, debounceMoveend: true })).observe(contenedor);
+    programarVentana();
+  </script>
+</body>
+</html>

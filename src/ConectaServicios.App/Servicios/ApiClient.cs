@@ -7,10 +7,10 @@ using System.Text.Json;
 namespace ConectaServicios.Cliente;
 
 public sealed record ServiceItem(int ServicioId, int NegocioId, int CategoriaId, string Nombre, string? Descripcion,
-    string Negocio, string Categoria, decimal Precio, int DuracionMinutos, bool AdmiteDomicilio);
+    string Negocio, string Categoria, decimal Precio, int DuracionMinutos, bool AdmiteDomicilio, double? DistanciaMetros = null);
 public sealed record ServicePageResult(ServiceItem[] Items, int Total, int Pagina, int TamanoPagina);
 public sealed record ProductItem(int ProductoId, int NegocioId, int CategoriaId, string Nombre, string? Descripcion,
-    decimal Precio, bool ControlaStock, int? StockDisponible, bool Activo)
+    decimal Precio, bool ControlaStock, int? StockDisponible, bool Activo, double? DistanciaMetros = null)
 {
     internal int MaximumOrderQuantity => ControlaStock ? Math.Clamp(StockDisponible ?? 0, 0, 10000) : 10000;
 }
@@ -97,13 +97,13 @@ public sealed partial class ApiClient
         SessionVersion++;
     }
 
-    public Task<ServicePageResult> SearchAsync(string query, int page, CancellationToken ct) =>
+    public Task<ServicePageResult> SearchAsync(string query, int page, CancellationToken ct, Location? ubicacion = null) =>
         RequestAsync<ServicePageResult>(HttpMethod.Get,
-            "api/servicios?buscar=" + Uri.EscapeDataString(query) + $"&pagina={page}&tamanoPagina=20", authenticated: SignedIn, ct: ct);
+            "api/servicios?buscar=" + Uri.EscapeDataString(query) + $"&pagina={page}&tamanoPagina=20" + LocationQuery(ubicacion), authenticated: SignedIn, ct: ct);
 
-    public Task<ProductPageResult> SearchProductsAsync(string query, int page, CancellationToken ct) =>
+    public Task<ProductPageResult> SearchProductsAsync(string query, int page, CancellationToken ct, Location? ubicacion = null) =>
         RequestAsync<ProductPageResult>(HttpMethod.Get,
-            "api/productos?buscar=" + Uri.EscapeDataString(query) + $"&pagina={page}", authenticated: SignedIn, ct: ct);
+            "api/productos?buscar=" + Uri.EscapeDataString(query) + $"&pagina={page}" + LocationQuery(ubicacion), authenticated: SignedIn, ct: ct);
 
     public Task<Slot[]> SlotsAsync(int serviceId, CancellationToken ct) =>
         RequestAsync<Slot[]>(HttpMethod.Get, $"api/servicios/{serviceId}/agenda", authenticated: SignedIn, ct: ct);

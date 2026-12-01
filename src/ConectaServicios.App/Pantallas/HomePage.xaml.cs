@@ -1,6 +1,3 @@
-using System.Globalization;
-using System.Text.Json;
-
 namespace ConectaServicios.Cliente;
 
 internal sealed record SearchSuggestion(string Display, string Query);
@@ -35,7 +32,6 @@ internal sealed partial class HomePage : ContentPage
     private bool closingSearch;
     private CancellationTokenSource? suggestionRequest;
     private Location? nearbyLocation;
-    private readonly int[] nearbyRadii=[100,500,1000,5000];
 
     private CatalogState CurrentCatalog => activeView == HomeView.Products ? productCatalog : serviceCatalog;
     private bool IsPersonalView => activeView is HomeView.Bookings or HomeView.Orders;
@@ -44,7 +40,6 @@ internal sealed partial class HomePage : ContentPage
     {
         this.api = api;
         InitializeComponent();
-        nearbyRadius.SelectedIndex=0;
         cart.Changed+=UpdateNavigation;
         management.Clicked += async (_, _) =>
         {
@@ -53,7 +48,7 @@ internal sealed partial class HomePage : ContentPage
         };
         addresses.Clicked += async (_, _) => await new GestionApp(api, Navigation).OpenAddressesAsync();
         payments.Clicked += async (_, _) => await new GestionApp(api, Navigation).Payments();
-        mapButton.Clicked += async (_, _) => await Navigation.PushAsync(new MapaPage(api, activeView == HomeView.Products, CurrentCatalog.Query,nearbyLocation,nearbyRadii[nearbyRadius.SelectedIndex]));
+        mapButton.Clicked += async (_, _) => await OpenMapAsync();
         panel.IsVisible = false;
         session.Clicked += async (_, _) => await SessionAsync();
         register.Clicked += async (_, _) =>
@@ -149,13 +144,16 @@ internal sealed partial class HomePage : ContentPage
         current.Query = query.Text?.Trim() ?? "";
         current.Page = 1;
         current.PageCount = 1;
-        if(nearbyLocation is not null)
-        {
-            UpdateHeader();
-            await Navigation.PushAsync(new MapaPage(api,activeView==HomeView.Products,current.Query,nearbyLocation,nearbyRadii[nearbyRadius.SelectedIndex]));
-            return;
-        }
         await ReloadAsync();
+    }
+
+    private async Task OpenMapAsync()
+    {
+        if (navigating) return;
+        navigating = true;
+        try { await Navigation.PushAsync(new MapaPage(api, CurrentCatalog.Query, nearbyLocation)); }
+        catch (Exception ex) { Ui.Announce(status, $"No se pudo abrir el mapa. {ex.Message}", true); }
+        finally { navigating = false; }
     }
     private async Task<bool> ToggleLocationAsync()
     {
@@ -183,8 +181,6 @@ internal sealed partial class HomePage : ContentPage
         catch(Exception ex) when(ex is FeatureNotSupportedException or FeatureNotEnabledException or PermissionException)
         { throw new InvalidOperationException(locationHelp, ex); }
     }
-    private async void NearbyRadiusChanged(object sender,EventArgs e)
-    { if(nearbyRadius.SelectedIndex>=0 && nearbyLocation is not null && searching) await LoadSuggestionsAsync(); }
     private async Task LoadSuggestionsAsync()
     {
         suggestionRequest?.Cancel();
@@ -198,22 +194,14 @@ internal sealed partial class HomePage : ContentPage
         {
             await Task.Delay(300,request.Token);
             SearchSuggestion[] found;
-            if(nearbyLocation is not null)
+            if(activeView==HomeView.Products)
             {
-                string lat=nearbyLocation.Latitude.ToString(CultureInfo.InvariantCulture);
-                string lon=nearbyLocation.Longitude.ToString(CultureInfo.InvariantCulture);
-                var node=await api.ReadAsync($"api/catalogo/mapa?tipo={(activeView==HomeView.Products ? "productos" : "servicios")}&buscar={Uri.EscapeDataString(term)}&latitud={lat}&longitud={lon}&radioMetros={nearbyRadii[nearbyRadius.SelectedIndex]}",request.Token,api.SignedIn);
-                var result=node.Deserialize<MapResults>(new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
-                found=result.Items.GroupBy(x=>x.ItemId).Select(x=>new SearchSuggestion($"⌖  {x.First().Nombre} · {x.First().Negocio}",x.First().Nombre)).ToArray();
-            }
-            else if(activeView==HomeView.Products)
-            {
-                var result=await api.SearchProductsAsync(term,1,request.Token);
+                var result=await api.SearchProductsAsync(term,1,request.Token,nearbyLocation);
                 found=result.Items.Select(x=>new SearchSuggestion($"◇  {x.Nombre}",x.Nombre)).ToArray();
             }
             else
             {
-                var result=await api.SearchAsync(term,1,request.Token);
+                var result=await api.SearchAsync(term,1,request.Token,nearbyLocation);
                 found=result.Items.Select(x=>new SearchSuggestion($"✦  {x.Nombre} · {x.Negocio}",x.Nombre)).ToArray();
             }
             request.Token.ThrowIfCancellationRequested();
@@ -271,8 +259,6 @@ internal sealed partial class HomePage : ContentPage
         activityTabs.IsVisible = personal;
         accountContent.IsVisible = account;
         searchPanel.IsVisible=searching && !personal && !account;
-        radiusHint.IsVisible = nearbyLocation is not null;
-        nearbyRadius.IsVisible = nearbyLocation is not null;
         searchBack.IsVisible = searchPanel.IsVisible;
         avatar.IsVisible = !searchPanel.IsVisible;
         activityShortcut.IsVisible = !searchPanel.IsVisible;
@@ -392,14 +378,14 @@ internal sealed partial class HomePage : ContentPage
             }
             else if (activeView == HomeView.Products)
             {
-                var page = await api.SearchProductsAsync(productCatalog.Query, productCatalog.Page, request.Token);
+                var page = await api.SearchProductsAsync(productCatalog.Query, productCatalog.Page, request.Token, nearbyLocation);
                 request.Token.ThrowIfCancellationRequested();
                 if (currentSession != api.SessionVersion) return;
                 ShowCatalogPage(productCatalog, page.Items, page.Total, page.Pagina, ApiClient.ProductPageSize, "producto", ProductView);
             }
             else
             {
-                var page = await api.SearchAsync(serviceCatalog.Query, serviceCatalog.Page, request.Token);
+                var page = await api.SearchAsync(serviceCatalog.Query, serviceCatalog.Page, request.Token, nearbyLocation);
                 request.Token.ThrowIfCancellationRequested();
                 if (currentSession != api.SessionVersion) return;
                 ShowCatalogPage(serviceCatalog, page.Items, page.Total, page.Pagina, page.TamanoPagina, "servicio", ServiceView);
@@ -440,7 +426,7 @@ internal sealed partial class HomePage : ContentPage
     }
 
     private CatalogCardData ServiceView(ServiceItem item) => new("Servicio", "✦", item.Categoria,
-        item.Nombre, item.Negocio, Ui.Price(item.Precio), $"{item.DuracionMinutos} min · { (item.AdmiteDomicilio ? "Puede atender a domicilio" : "Atención en sede") }",
+        item.Nombre, ConDistancia(item.Negocio, item.DistanciaMetros), Ui.Price(item.Precio), $"{item.DuracionMinutos} min · { (item.AdmiteDomicilio ? "Puede atender a domicilio" : "Atención en sede") }",
         new CardAction("Ver horarios", async () => {
             if (navigating) return; navigating = true;
             try { await Navigation.PushAsync(new ServicePage(api, item, () => SelectView(HomeView.Bookings))); }
@@ -448,8 +434,10 @@ internal sealed partial class HomePage : ContentPage
         }, $"Ver horarios de {item.Nombre}")) { ImageUrl = api.ImageUrl("servicios",item.ServicioId) };
 
     private CatalogCardData ProductView(ProductItem item) => new("Producto", "◇", "Producto",
-        item.Nombre, item.Descripcion ?? "Producto del catálogo", Ui.Price(item.Precio), ProductAvailability(item),
+        item.Nombre, ConDistancia(item.Descripcion ?? "Producto del catálogo", item.DistanciaMetros), Ui.Price(item.Precio), ProductAvailability(item),
         new CardAction("Ver producto", () => ShowProductAsync(item), $"Ver producto {item.Nombre}")) { ImageUrl = api.ImageUrl("productos",item.ProductoId) };
+
+    private static string ConDistancia(string texto, double? distancia) => distancia is double metros ? $"{texto} · {Ui.Distance(metros)}" : texto;
 
     private static string ProductAvailability(ProductItem item) => !item.ControlaStock ? "Disponible" : item.StockDisponible switch
     {

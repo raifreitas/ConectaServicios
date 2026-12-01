@@ -1,17 +1,46 @@
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.MapaPage" x:ClassModifier="internal" Title="Mapa del catálogo">
- <Grid Padding="16,10" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
-  <VerticalStackLayout Spacing="6">
-   <Label Text="Ubicaciones del catálogo" Style="{StaticResource Heading}"/>
-   <Label x:Name="explanation"/>
-   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6"><Entry x:Name="query" MaxLength="150" Placeholder="Buscar servicio, producto o negocio" ReturnType="Search"/><Button Grid.Column="1" Text="Buscar" Clicked="SearchClicked"/></Grid>
-   <Picker x:Name="radius" Title="Radio de búsqueda" WidthRequest="105" HorizontalOptions="End" SelectedIndexChanged="RadiusChanged"><Picker.Items><x:String>100 m</x:String><x:String>500 m</x:String><x:String>1 km</x:String><x:String>5 km</x:String></Picker.Items></Picker>
-   <Label x:Name="locationStatus" Text="La ubicación se activa desde las opciones de cuenta." FontSize="12"/>
-   <Picker x:Name="selection" Title="Selecciona un resultado" ItemDisplayBinding="{Binding Display, x:DataType=local:MapLocation}" SelectedIndexChanged="SelectionChanged"/>
-  </VerticalStackLayout>
-  <Label x:Name="status" Grid.Row="1"/>
-  <WebView x:Name="map" Grid.Row="2" MinimumHeightRequest="180" Navigated="MapNavigated"/>
-  <VerticalStackLayout Grid.Row="3" Spacing="6"><Label x:Name="address"/><Button x:Name="detail" Text="Ver detalle" Clicked="DetailClicked" IsEnabled="False"/>
-   <Grid ColumnDefinitions="Auto,*,Auto"><Button x:Name="previous" Text="Anterior" Clicked="PreviousClicked" Style="{StaticResource Secondary}"/><Label x:Name="pageInfo" Grid.Column="1" HorizontalTextAlignment="Center" VerticalOptions="Center"/><Button x:Name="next" Grid.Column="2" Text="Siguiente" Clicked="NextClicked" Style="{StaticResource Secondary}"/></Grid>
-  </VerticalStackLayout>
- </Grid>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:ConectaServicios.Cliente"
+             x:Class="ConectaServicios.Cliente.MapaPage" x:ClassModifier="internal" Title="Mapa de negocios">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="6" Padding="14,4,14,8">
+        <VerticalStackLayout Spacing="5">
+            <Label Text="Mapa de negocios" Style="{StaticResource Heading}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label x:Name="locationStatus" VerticalOptions="Center" FontSize="13" />
+                <Picker x:Name="radius" Grid.Column="1" Title="Radio" MinimumWidthRequest="125"
+                        SelectedIndexChanged="RadiusChanged" SemanticProperties.Description="Radio de búsqueda">
+                    <Picker.Items>
+                        <x:String>Sin radio</x:String><x:String>100 m</x:String><x:String>500 m</x:String>
+                        <x:String>1 km</x:String><x:String>5 km</x:String>
+                    </Picker.Items>
+                </Picker>
+            </Grid>
+            <Button x:Name="filter" Style="{StaticResource Secondary}" HorizontalOptions="Start" Clicked="ClearFilter" />
+            <Label x:Name="status" FontSize="13" />
+        </VerticalStackLayout>
+        <WebView x:Name="map" Grid.Row="1" MinimumHeightRequest="120" Navigating="MapNavigating"
+                 UserAgent="ConectaServicios/1.0 (+https://github.com/raifreitas/ConectaServicios)" />
+        <Border x:Name="sheet" Grid.Row="2" Padding="12,8" IsVisible="False">
+            <VerticalStackLayout Spacing="5">
+                <Grid ColumnDefinitions="48,*,Auto" ColumnSpacing="8">
+                    <Grid BackgroundColor="{AppThemeBinding Light=#F4E5DB, Dark=#4C3028}" HeightRequest="48" VerticalOptions="Center">
+                        <Label x:Name="initial" FontSize="22" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                        <Image x:Name="logo" Aspect="AspectFit" />
+                    </Grid>
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                        <Label x:Name="businessName" FontSize="17" FontAttributes="Bold" LineBreakMode="TailTruncation" MaxLines="2" />
+                        <Label x:Name="relationship" FontSize="13" FontAttributes="Bold" />
+                    </VerticalStackLayout>
+                    <Button Grid.Column="2" Text="×" Clicked="CloseSheet" Style="{StaticResource Secondary}"
+                            SemanticProperties.Description="Cerrar ficha de sede" />
+                </Grid>
+                <Label x:Name="categories" FontSize="13" LineBreakMode="TailTruncation" MaxLines="2" />
+                <Label x:Name="address" FontSize="13" LineBreakMode="TailTruncation" MaxLines="2" />
+                <ScrollView MaximumHeightRequest="76">
+                    <VerticalStackLayout x:Name="offers" Spacing="4" />
+                </ScrollView>
+                <Button x:Name="openBusiness" Text="Ver negocio" Clicked="OpenBusiness" />
+            </VerticalStackLayout>
+        </Border>
+    </Grid>
 </ContentPage>

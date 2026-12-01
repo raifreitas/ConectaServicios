@@ -22,6 +22,8 @@ internal static class Ui
     private static readonly CultureInfo Spanish = CultureInfo.GetCultureInfo("es-PE");
     private static readonly TimeZoneInfo Lima = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time");
     internal static string Price(decimal value) => "S/ " + value.ToString("N2", Spanish);
+    internal static string Distance(double value) => value < 1000 ? value.ToString("N0", Spanish) + " m"
+        : (value / 1000).ToString("N1", Spanish) + " km";
     internal static string Day(DateTimeOffset value) =>
         TimeZoneInfo.ConvertTime(value, Lima).ToString("dddd d 'de' MMMM 'de' yyyy", Spanish);
     internal static string Hour(DateTimeOffset value) => TimeZoneInfo.ConvertTime(value, Lima).ToString("HH:mm", Spanish);
