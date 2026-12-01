@@ -169,6 +169,14 @@ El 25 de noviembre el propietario rechazó las reglas adicionales propuestas por
 - La revisión de 010 y 011 fue de solo lectura. 010 crea `dbo.Imagen`. 011 inserta una categoría y un catálogo adicional para el negocio de 003, sin publicar horarios. El orden propuesto es preparar el esquema y el seed 006, comprobar el negocio y la categoría que 011 identifica por ID, aplicar 010 y 011, cargar los JPEG y aplicar 012. Primero corresponde probar el orden en una copia y verificar el respaldo antes de aplicarlo en la instancia principal. En el recorrido del Pixel se usó una base temporal sin 010, 011 ni 012. El catálogo conservó los marcadores de imagen porque la API de imágenes encontró que faltaba `dbo.Imagen`.
 - La consulta de solo lectura en este equipo encontró `ConectaServicios_Demo` en `.\SQLEXPRESS`, con el seed 006, siete sedes con coordenadas y sin la tabla `dbo.Imagen` ni los tres productos de 011. La conexión a `localhost` expiró. El emulador se probó con una cadena de conexión a la base temporal provista al proceso por `ConnectionStrings__ConectaServicios`.
 
+#### Conexión local, arranque Windows y migración 010
+
+- El propietario aprobó guardar la conexión de cada integrante en User Secrets. Se registró el identificador del proyecto API y se conservó el valor compartido de `appsettings.Development.json`. En este equipo, el perfil `http` usó `.\SQLEXPRESS` sin la variable `ConnectionStrings__ConectaServicios`. Salud y servicios respondieron HTTP 200.
+- El perfil compartido «ConectaServicios completo» usa `http` para la API y `Windows Machine` para MAUI. Se verificó con F5 la ventana de escritorio y se repitieron salud y servicios (HTTP 200). La selección local de Visual Studio queda en el archivo `.csproj.user` excluido por Git.
+- En una copia temporal restaurada de `ConectaServicios_Demo`, 010 dejó las tres restricciones CHECK habilitadas y validadas. `GET /api/imagenes/servicios/1` respondió 404 con la tabla vacía y 200 con un JPEG de prueba de 167738 bytes, verificado por SHA-256. Se eliminó la copia temporal.
+- Se aplicó 010 a `ConectaServicios_Demo` en `.\SQLEXPRESS` tras verificar `ConectaServicios_Demo_pre010_20261130_193124_947.bak` con `COPY_ONLY`, `CHECKSUM` y `RESTORE VERIFYONLY`. Se conservaron la marca de 006, las coordenadas de las siete sedes y los conteos de las tablas previas. Las restricciones de imagen quedaron habilitadas y validadas. La tabla nueva quedó vacía y la ruta de imágenes devuelve 404 hasta cargar una foto.
+- 011 y 012 quedaron pendientes. La 012 depende de 006 y de las siete sedes esperadas. El mapa respondió 200 en los radios de 100 m, 500 m, 1 km y 5 km para servicios y productos, con coordenadas en cada resultado. Se verificó el contrato HTTP. La evidencia está en `artifacts/correccion-vs-010/`.
+
 ### Sprint 1 completado
 
 - Consulta y edición del perfil propio con validación y unicidad de correo.

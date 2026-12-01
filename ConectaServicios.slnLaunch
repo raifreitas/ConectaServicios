@@ -10,7 +10,7 @@
       {
         "Path": "src\\ConectaServicios.App\\ConectaServicios.App.csproj",
         "Action": "Start",
-        "DebugTarget": "ConectaServicios.App"
+        "DebugTarget": "Windows Machine"
       }
     ]
   }

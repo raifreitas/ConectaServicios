@@ -1,6 +1,6 @@
 # ConectaServicios
 
-La base principal actual es `ConectaServicios_Demo` en `localhost`. El nombre refleja su origen y ahora se utiliza como base de trabajo del proyecto. La revisión de requisitos y normalización está en [docs/Revisiones/Revision-base-datos.md](docs/Revisiones/Revision-base-datos.md).
+La base de trabajo local se llama `ConectaServicios_Demo`. La revisión de requisitos y normalización está en [docs/Revisiones/Revision-base-datos.md](docs/Revisiones/Revision-base-datos.md).
 
 Aplicación de reservas para Iquitos. El cliente de escritorio en .NET MAUI consulta una API ASP.NET Core. Puede buscar servicios, ver precios en soles y turnos libres/ocupados en hora de Perú, crear su cuenta, solicitar un turno y consultar el estado en **Mis reservas**. La API conserva el precio acordado y registra las operaciones en UTC.
 
@@ -26,6 +26,10 @@ Si trabajas en otra máquina y falta la carga de MAUI, instálala con `dotnet wo
 
 ## Ejecutar la demo
 
+- Elige tu instancia de SQL Server, `localhost` o `.\SQLEXPRESS`. Si preparas la base, ejecuta `.\scripts\Preparar-Demo.ps1 -Servidor '<instancia>'`.
+- Desde la raíz, ejecuta `dotnet user-secrets set "ConnectionStrings:ConectaServicios" 'Server=<instancia>;Database=ConectaServicios_Demo;Integrated Security=True;TrustServerCertificate=True' --project .\src\ConectaServicios.Api`, sustituyendo `<instancia>`.
+- La configuración se guarda en tu perfil de Windows y se carga en Development con F5 y con `dotnet run --project .\src\ConectaServicios.Api --launch-profile http`.
+
 Al ejecutar la API desde Visual Studio con F5 o Ctrl+F5 se abre Swagger UI automáticamente. El perfil HTTP abre http://localhost:5143/swagger y el perfil HTTPS abre https://localhost:7143/swagger. La interfaz está habilitada en el entorno Development y utiliza el documento OpenAPI de la API.
 
 Para probar una ruta, despliega la operación, pulsa **Try it out**, completa los datos y pulsa **Execute**. Para rutas protegidas, ejecuta primero **POST /api/auth/login**, copia el campo **accessToken** y pégalo en **Authorize**, sin comillas ni el prefijo Bearer. Swagger añade ese prefijo al enviar la petición. Si necesitas una cuenta nueva, utiliza **POST /api/auth/registro**.
@@ -36,26 +40,25 @@ La integración utiliza Swashbuckle.AspNetCore.SwaggerUI sobre el documento ya g
 
 En Visual Studio puedes seleccionar el perfil **ConectaServicios completo** en el desplegable junto a Iniciar y pulsar F5. El archivo compartido `ConectaServicios.slnLaunch` inicia la API con el perfil HTTP y el cliente MAUI para Windows. Si acabas de incorporar este archivo, vuelve a abrir la solución para que aparezca el perfil. La base de demostración debe estar preparada previamente.
 
-En la primera terminal, prepara la base de demostración y deja la API en ejecución.
+Después de preparar tu base de demostración, deja la API en ejecución.
 
 ```powershell
-.\scripts\Preparar-Demo.ps1
 dotnet run --project .\src\ConectaServicios.Api --launch-profile http --no-build
 ```
 
 En una segunda terminal, desde la misma carpeta, abre la aplicación.
 
 ```powershell
-dotnet run --project .\src\ConectaServicios.App
+dotnet run --project .\src\ConectaServicios.App --framework net10.0-windows10.0.19041.0
 ```
 
 En la bienvenida puedes ingresar, crear una cuenta o elegir **Explorar catálogo** sin sesión. Selecciona un servicio y un turno. Después de reservar, abre **Mis reservas** para consultar el estado inicial `PENDIENTE`. La actualización de disponibilidad permite ver qué turnos siguen libres.
 
-La demo usa `localhost`, la base `ConectaServicios_Demo` y la API en `http://localhost:5143`. El script identifica la base de demo que él mismo crea, admite nuevas ejecuciones y repone turnos para fechas futuras. Si eliges otra instancia o nombre de demo, usa los parámetros `-Servidor` y `-Nombre` y configura `ConnectionStrings__ConectaServicios` en la terminal de la API. Para apuntar el cliente a otro servidor, define `CONECTASERVICIOS_API_URL` antes de iniciarlo. Usa HTTPS al salir del equipo local.
+El script identifica la base de demo que él mismo crea, admite nuevas ejecuciones y repone turnos para fechas futuras. Si eliges otro nombre de base, usa `-Nombre` y pon el mismo valor en `Database` en tu configuración local. Para apuntar el cliente Windows a otra URL de la API, define `CONECTASERVICIOS_API_URL` antes de iniciarlo. Usa HTTPS al salir del equipo local.
 
 ## Actualizar una base existente
 
-La versión de la API requiere el esquema 008. Para actualizar una copia desde el esquema original, aplica 002, 004, 005, 007 y 008 en ese orden. `scripts/Actualizar-Base.ps1` verifica el respaldo antes de aplicar las migraciones pendientes entre 005, 007 y 008. `scripts/Preparar-Demo.ps1` usa 001_baseline.sql cuando la base está vacía, aplica las migraciones y carga 003_demo.sql. La migración 007 rechaza los hashes de contraseña vacíos o compuestos solo por espacios. La 008 agrega los vínculos de empleados y su historial.
+La 009 agrega la modalidad de entrega de pedidos y la 010 crea la tabla que usan las rutas de imágenes. Para actualizar una base existente, ejecuta `scripts/Actualizar-Base.ps1 -Servidor '<instancia>'`. El script verifica un respaldo antes de actualizar hasta 010. `scripts/Preparar-Demo.ps1` parte de 001 cuando la base está vacía, prepara el esquema hasta 009 y carga 003; ejecuta el actualizador si vas a usar imágenes. 011 agrega datos de demostración y 012 requiere el seed 006 para completar las coordenadas.
 
 La migración permite varias sedes y reintentos de pago, admite los identificadores opcionales de prestadores y profesionales y protege los intervalos de trabajo de cada profesional. Comprueba compatibilidad y duración del servicio, domicilio y propietario de la dirección. Registra los cambios de estado junto con la reserva y exige pago aprobado al emitir el comprobante. Añade `StockDisponible` y `AsignadoPorCuentaId`. Los datos históricos desconocidos conservan valor nulo.
 
