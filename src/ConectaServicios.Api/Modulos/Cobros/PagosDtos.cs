@@ -1,7 +1,7 @@
 namespace ConectaServicios.Api;
 
 internal record SolicitarPago(int? ReservaId, int? ReservaProductoId, string MetodoPago, Guid ClaveOperacion);
-internal record NotificacionSimulada(Guid EventoId, string Resultado);
+internal record NotificacionSimulada(Guid EventoId, string? NumeroTarjeta);
 internal record SolicitarReembolso(string Motivo);
 internal record PagoItem(int PagoId, int? ReservaId, int? ReservaProductoId, decimal Monto, string MetodoPago,
     string Estado, string? ReferenciaPasarela, DateTimeOffset FechaPagoUtc, DateTimeOffset? FechaEstadoUtc, bool Simulado);

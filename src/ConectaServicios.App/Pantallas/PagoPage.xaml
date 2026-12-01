@@ -4,9 +4,13 @@
  <ScrollView Grid.Row="1"><VerticalStackLayout Padding="22,16" Spacing="11" MaximumWidthRequest="600">
   <Border><VerticalStackLayout Spacing="5"><Label x:Name="originTitle" FontSize="20"/><Label x:Name="amount" FontSize="27"/><Label x:Name="detail"/><Label x:Name="reference"/></VerticalStackLayout></Border>
   <Label x:Name="state" FontSize="22"/><Label x:Name="autoRefresh" Text="El estado se actualiza automáticamente."/><Label x:Name="notice"/>
-  <VerticalStackLayout x:Name="methodField"><Label Text="Método de pago"/><Picker x:Name="method" Title="Elige un método simulado"/></VerticalStackLayout>
-  <Button x:Name="create" Text="Iniciar pago"/><Button x:Name="approve" Text="Simular aprobación"/><Button x:Name="reject" Text="Simular rechazo" Style="{StaticResource Secondary}"/>
-  <Button x:Name="retry" Text="Reintentar simulación"/><Button x:Name="newAttempt" Text="Nuevo intento"/><Button x:Name="receipt" Text="Ver comprobante"/><Button x:Name="refresh" Text="Consultar estado" Style="{StaticResource Secondary}"/><Button x:Name="back" Style="{StaticResource Secondary}"/>
+  <Button x:Name="create" Text="Iniciar pago"/>
+  <VerticalStackLayout x:Name="cardField" Spacing="5">
+   <Label Text="Número de tarjeta de prueba"/>
+   <Entry x:Name="card" Placeholder="Número de prueba" Keyboard="Numeric" IsPassword="True" MaxLength="32" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" SemanticProperties.Description="Número de tarjeta de prueba"/>
+   <Label Text="4000 000000000001 aprueba. 4000 000000000002 rechaza. Usa solo estos números de prueba."/>
+  </VerticalStackLayout>
+  <Button x:Name="submitCard" Text="Pagar con tarjeta de prueba"/><Button x:Name="retry" Text="Reintentar el pago"/><Button x:Name="newAttempt" Text="Nuevo intento"/><Button x:Name="receipt" Text="Ver comprobante"/><Button x:Name="refresh" Text="Consultar estado" Style="{StaticResource Secondary}"/><Button x:Name="back" Style="{StaticResource Secondary}"/>
  </VerticalStackLayout></ScrollView>
 </Grid>
 </ContentPage>

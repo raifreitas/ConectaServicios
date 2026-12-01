@@ -37,17 +37,25 @@ internal sealed class PagosServicio(ReservasDb db)
 
     internal async Task<IResult> Simular(int id, NotificacionSimulada datos, int cuenta, CancellationToken ct)
     {
-        var resultado = datos.Resultado?.Trim().ToUpperInvariant();
-        if (datos.EventoId == Guid.Empty || resultado is not ("APROBADO" or "RECHAZADO")) return Results.BadRequest();
+        if (datos.EventoId == Guid.Empty) return Results.Problem("Indica un EventoId válido.", statusCode: 400);
+        var numero = datos.NumeroTarjeta is { Length: <= 32 } tarjeta
+            ? string.Concat(tarjeta.Where(c => !char.IsWhiteSpace(c))) : null;
+        var resultado = numero switch
+        {
+            "4000000000000001" => "APROBADO",
+            "4000000000000002" => "RECHAZADO",
+            _ => null
+        };
+        if (resultado is null) return Results.Problem("Usa uno de los números de tarjeta de prueba indicados en el simulador.", statusCode: 400);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var pago = await Pagos.Buscar(db, id, ct);
         if (pago is null || !pago.Simulado) return Results.NotFound();
         var origen = await Pagos.Origen(db, pago.ReservaId, pago.ReservaProductoId, ct);
-        if (!Pagos.Acceso(origen, cuenta)) return Results.NotFound();
+        if (origen?.ClienteId != cuenta) return Results.NotFound();
         var evento = await db.Database.SqlQuery<EventoPagoItem>($"SELECT EventoId,PagoId,Resultado,CuentaId,FechaUtc FROM dbo.EventoPago WHERE EventoId={datos.EventoId}").SingleOrDefaultAsync(ct);
         if (evento is not null) return evento.PagoId == id && evento.Resultado == resultado ? Results.Ok(await Pagos.Buscar(db, id, ct)) : Results.Conflict();
         pago = (await Pagos.Buscar(db, id, ct))!;
-        if (pago.Estado != "PENDIENTE" || !Pagable(origen!)) return Results.Conflict();
+        if (pago.Estado != "PENDIENTE" || !Pagable(origen)) return Results.Conflict();
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE dbo.Pago SET Estado={resultado},ReferenciaPasarela={"SIM-" + datos.EventoId.ToString("N")},FechaEstadoUtc=SYSUTCDATETIME() WHERE PagoId={id};
             INSERT dbo.EventoPago(EventoId,PagoId,Resultado,CuentaId) VALUES ({datos.EventoId},{id},{resultado},{cuenta});

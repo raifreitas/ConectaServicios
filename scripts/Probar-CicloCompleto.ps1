@@ -354,24 +354,35 @@ try {
     $filasClave=Sql "SELECT COUNT(*) FROM dbo.Pago WHERE ClaveOperacion='$($payData.claveOperacion)'"
     Check ($retry.pagoId -eq $paymentId -and $filasClave -eq '1') 'Pagos por ClaveOperacion: HTTP 201/200 con el mismo ID, 409 con otro método y una fila en SQL.'
     $null=Read (Send $other GET "/api/pagos/$paymentId") 404
-    $event=@{eventoId=[Guid]::NewGuid().ToString();resultado='APROBADO'}
+    $tarjetaAprobada='4000 000000000001'
+    $tarjetaRechazada='4000 000000000002'
+    $event=@{eventoId=[Guid]::NewGuid().ToString();numeroTarjeta=$tarjetaAprobada}
     $eventRoute="/api/pagos/$paymentId/simular"
+    $null=Read (Send $owner POST $eventRoute $event) 404
+    $null=Read (Send $other POST $eventRoute $event) 404
+    $null=Read (Send $buyer POST $eventRoute @{eventoId=$event.eventoId;resultado='APROBADO'}) 400
+    $null=Read (Send $buyer POST $eventRoute @{eventoId=$event.eventoId;numeroTarjeta='4000 000000000003'}) 400
+    $estadoInvalidos=Sql "SELECT CONCAT(p.Estado,',',COUNT(e.EventoId)) FROM dbo.Pago p LEFT JOIN dbo.EventoPago e ON p.PagoId=e.PagoId WHERE p.PagoId=$paymentId GROUP BY p.Estado"
+    Check ($estadoInvalidos -eq 'PENDIENTE,0') 'Pago con tarjeta: solo el comprador puede enviar el pago. Resultado sin tarjeta y tarjeta desconocida devuelven 400 sin evento ni cambio de estado.'
     $approvals=@(EnviarPostsSimultaneos @($buyer,$buyer) @($eventRoute,$eventRoute) @($event,$event) | ForEach-Object { Read $_ 200 })
-    $differentEvent=$event.Clone(); $differentEvent.resultado='RECHAZADO'
+    $differentEvent=$event.Clone(); $differentEvent.numeroTarjeta=$tarjetaRechazada
     $null=Read (Send $buyer POST $eventRoute $differentEvent) 409
     $events=@(Read (Send $owner GET "/api/pagos/$paymentId/eventos") 200)
     $estadoEvento=Sql "SELECT CONCAT(p.Estado,',',COUNT(e.EventoId)) FROM dbo.Pago p LEFT JOIN dbo.EventoPago e ON p.PagoId=e.PagoId WHERE p.PagoId=$paymentId GROUP BY p.Estado"
     Check ($approvals.Count -eq 2 -and @($approvals | Where-Object { $_.estado -eq 'APROBADO' -and $_.monto -eq 45.50 -and $_.simulado }).Count -eq 2 -and
         $events.Count -eq 1 -and $events[0].eventoId -eq $event.eventoId -and $events[0].cuentaId -eq $profiles[1].cuentaId -and
-        $estadoEvento -eq 'APROBADO,1') 'Sprint 8, prueba 1/2: EventoId simultáneo da 200/200, un solo evento en SQL y 409 con resultado distinto. Se conserva el precio histórico.'
+        $approvals[0].referenciaPasarela -ceq ('SIM-' + ([Guid]$event.eventoId).ToString('N')) -and
+        $estadoEvento -eq 'APROBADO,1') 'Sprint 8, prueba 1/2: tarjeta de aprobación con EventoId simultáneo da 200/200, un evento en SQL, referencia sin número de tarjeta y 409 si se reusa con tarjeta de rechazo. Se conserva el precio histórico.'
     $payProduct=Read (Send $buyer POST '/api/pagos' @{reservaProductoId=$order.reservaProductoId;metodoPago='TARJETA';claveOperacion=[Guid]::NewGuid().ToString()}) 201
     $ppid=$payProduct.pagoId
-    $null=Read (Send $buyer POST "/api/pagos/$ppid/simular" @{eventoId=[Guid]::NewGuid().ToString();resultado='RECHAZADO'}) 200
+    $rechazo=Read (Send $buyer POST "/api/pagos/$ppid/simular" @{eventoId=[Guid]::NewGuid().ToString();numeroTarjeta=$tarjetaRechazada}) 200
+    $eventosRechazo=@(Read (Send $buyer GET "/api/pagos/$ppid/eventos") 200)
+    Check ($rechazo.estado -ceq 'RECHAZADO' -and $eventosRechazo.Count -eq 1 -and $eventosRechazo[0].resultado -ceq 'RECHAZADO') 'Pago con tarjeta: el servidor rechaza el número de prueba de rechazo y registra un evento RECHAZADO.'
     $intentos=@(foreach ($metodo in @('PLIN','TRANSFERENCIA')) {
         Read (Send $buyer POST '/api/pagos' @{reservaProductoId=$orderId;metodoPago=$metodo;claveOperacion=[Guid]::NewGuid().ToString()}) 201
     })
     $rutasIntentos=@($intentos | ForEach-Object { "/api/pagos/$($_.pagoId)/simular" })
-    $eventosIntentos=@(1..2 | ForEach-Object { @{eventoId=[Guid]::NewGuid().ToString();resultado='APROBADO'} })
+    $eventosIntentos=@(1..2 | ForEach-Object { @{eventoId=[Guid]::NewGuid().ToString();numeroTarjeta=$tarjetaAprobada} })
     $responses=@(EnviarPostsSimultaneos @($buyer,$buyer) $rutasIntentos $eventosIntentos)
     $codes=@($responses | ForEach-Object { [int]$_.StatusCode } | Sort-Object)
     if (($codes -join ',') -ne '200,409') { throw "Intentos del mismo origen: HTTP $($codes -join ','). Se esperaba 200,409." }
@@ -401,7 +412,7 @@ try {
     $null=Read (Send $buyer POST "/api/pagos/$paymentId/comprobante" $receiptData) 403
     $payProduct=Read (Send $buyer POST '/api/pagos' @{reservaProductoId=$order.reservaProductoId;metodoPago='YAPE';claveOperacion=[Guid]::NewGuid().ToString()}) 201
     $ppid=$payProduct.pagoId
-    $null=Read (Send $buyer POST "/api/pagos/$ppid/simular" @{eventoId=[Guid]::NewGuid().ToString();resultado='APROBADO'}) 200
+    $null=Read (Send $buyer POST "/api/pagos/$ppid/simular" @{eventoId=[Guid]::NewGuid().ToString();numeroTarjeta=$tarjetaAprobada}) 200
     $invalid=$receiptData.Clone(); $invalid.serie='F001'
     $null=Read (Send $owner POST "/api/pagos/$ppid/comprobante" $invalid) 400
     $receiptRoute="/api/pagos/$paymentId/comprobante"

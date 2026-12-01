@@ -2,9 +2,6 @@ namespace ConectaServicios.Cliente;
 
 internal sealed partial class PagoPage : ContentPage
 {
-    private static readonly string[] MethodLabels = ["Yape", "Plin", "Tarjeta", "Transferencia"];
-    private static readonly string[] MethodCodes = ["YAPE", "PLIN", "TARJETA", "TRANSFERENCIA"];
-
     private readonly PagoViewModel viewModel;
     private CancellationTokenSource? lifetime;
     private bool openingReceipt;
@@ -13,12 +10,14 @@ internal sealed partial class PagoPage : ContentPage
     {
         viewModel = new PagoViewModel(api, origin);
         InitializeComponent();
-        originTitle.Text = origin.Title; back.Text = origin.ReturnText; method.ItemsSource = MethodLabels;
-        method.SelectedIndexChanged += (_, _) =>
-            viewModel.SelectMethod(method.SelectedIndex < 0 ? null : MethodCodes[method.SelectedIndex]);
+        originTitle.Text = origin.Title; back.Text = origin.ReturnText;
+        card.TextChanged += (_, _) => UpdateCardButton();
         create.Clicked += async (_, _) => await viewModel.CreateAsync();
-        approve.Clicked += async (_, _) => await viewModel.SimulateAsync("APROBADO");
-        reject.Clicked += async (_, _) => await viewModel.SimulateAsync("RECHAZADO");
+        submitCard.Clicked += async (_, _) =>
+        {
+            card.Unfocus();
+            await viewModel.SimulateAsync(card.Text);
+        };
         retry.Clicked += async (_, _) => await viewModel.SimulateAsync(null);
         newAttempt.Clicked += (_, _) => viewModel.ChooseNewAttempt();
         receipt.Clicked += async (_, _) =>
@@ -80,14 +79,20 @@ internal sealed partial class PagoPage : ContentPage
         state.TextColor = viewModel.StatusColor;
         if (notice.Text != viewModel.Notice) Ui.Announce(notice, viewModel.Notice);
         autoRefresh.IsVisible = viewModel.ShowAutomaticRefresh;
-        methodField.IsVisible = create.IsVisible = viewModel.ShowMethod;
-        method.IsEnabled = viewModel.CanChooseMethod;
+        create.IsVisible = viewModel.ShowCreate;
         create.Text = viewModel.CreateText;
         create.IsEnabled = viewModel.CanCreate;
-        approve.IsVisible = reject.IsVisible = viewModel.ShowResults;
-        retry.IsVisible = viewModel.CanRetrySimulation;
+        cardField.IsVisible = viewModel.ShowCard;
+        card.IsEnabled = viewModel.CanEnterCard;
+        if (!viewModel.ShowCard) card.Text = null;
+        submitCard.IsVisible = viewModel.ShowSubmitCard;
+        UpdateCardButton();
+        retry.IsVisible = viewModel.ShowRetrySimulation;
+        retry.IsEnabled = !viewModel.IsBusy;
         newAttempt.IsVisible = viewModel.ShowNewAttempt;
         receipt.IsVisible = viewModel.PaymentForReceipt is not null;
         newAttempt.IsEnabled = refresh.IsEnabled = back.IsEnabled = !viewModel.IsBusy;
     }
+
+    private void UpdateCardButton() => submitCard.IsEnabled = viewModel.CanEnterCard && !string.IsNullOrWhiteSpace(card.Text);
 }

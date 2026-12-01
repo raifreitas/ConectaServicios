@@ -12,7 +12,8 @@ internal static class PagosEndpoints
         grupo.MapGet("/{id:int}/eventos", Eventos);
         grupo.MapGet("/{id:int}/reembolso", ConsultarReembolso).Produces<ReembolsoItem>();
         grupo.MapPost("", Crear).RequireAuthorization(Permisos.Cliente).Produces<PagoItem>(201).AddEndpointFilter(Pagos.SoloSimulacion);
-        grupo.MapPost("/{id:int}/simular", Simular).Produces<PagoItem>().AddEndpointFilter(Pagos.SoloSimulacion);
+        grupo.MapPost("/{id:int}/simular", Simular).RequireAuthorization(Permisos.Cliente).Produces<PagoItem>()
+            .ProducesProblem(400).ProducesProblem(403).Produces(404).Produces(409).AddEndpointFilter(Pagos.SoloSimulacion);
         grupo.MapPost("/{id:int}/reembolso", Reembolsar).RequireAuthorization(Permisos.Prestador)
             .Produces<ReembolsoItem>().AddEndpointFilter(Pagos.SoloSimulacion);
     }

@@ -25,27 +25,19 @@ internal sealed class PagoViewModel(ApiClient api, PaymentOrigin origin) : INoti
     public Color StatusColor => payment?.Estado == "RECHAZADO" ? Ui.Error : Ui.Teal;
     public string? Notice { get; private set; }
     public bool IsBusy { get; private set; }
-    public string? Method { get; private set; }
-    public bool ShowMethod => initialized && canPay && api.SignedIn && !unavailable && (payment is null || choosingNewAttempt);
-    public bool CanChooseMethod => !IsBusy && creation is null;
-    public bool CanCreate => ShowMethod && !IsBusy && (Method is not null || creation is not null);
+    public bool ShowCreate => initialized && canPay && api.SignedIn && !unavailable && (payment is null || choosingNewAttempt);
+    public bool CanCreate => ShowCreate && !IsBusy;
     public string CreateText => creation is null ? "Iniciar pago" : "Reintentar el alta";
-    public bool CanSimulate => initialized && canPay && api.SignedIn && !unavailable
-        && payment is { Estado: "PENDIENTE", Simulado: true } && !IsBusy;
-    public bool ShowResults => CanSimulate && simulation is null;
-    public bool CanRetrySimulation => CanSimulate && simulation is not null;
+    public bool ShowCard => initialized && canPay && api.SignedIn && !unavailable
+        && payment is { Estado: "PENDIENTE", Simulado: true };
+    public bool ShowSubmitCard => ShowCard && simulation is null;
+    public bool CanEnterCard => ShowSubmitCard && !IsBusy;
+    public bool ShowRetrySimulation => ShowCard && simulation is not null;
     public bool ShowNewAttempt => initialized && canPay && api.SignedIn && !unavailable
         && payment?.Estado == "RECHAZADO" && !choosingNewAttempt;
     public bool ShowAutomaticRefresh => payment?.Estado == "PENDIENTE" && api.SignedIn;
     internal PaymentItem? PaymentForReceipt => !IsBusy && api.SignedIn
         && payment is { Simulado: true, Estado: "APROBADO" or "REEMBOLSADO" } ? payment : null;
-
-    internal void SelectMethod(string? method)
-    {
-        if (!CanChooseMethod) return;
-        Method = method;
-        Notify();
-    }
 
     internal void ChooseNewAttempt()
     {
@@ -123,7 +115,7 @@ internal sealed class PagoViewModel(ApiClient api, PaymentOrigin origin) : INoti
                     Apply(found);
                     return;
                 }
-                creation = new PaymentRequest(origin.BookingId, origin.OrderId, Method!, Guid.NewGuid());
+                creation = new PaymentRequest(origin.BookingId, origin.OrderId, "TARJETA", Guid.NewGuid());
             }
             var request = creation;
             await SubmitAsync(() => api.CreatePaymentAsync(request), paymentId: null);
@@ -136,12 +128,12 @@ internal sealed class PagoViewModel(ApiClient api, PaymentOrigin origin) : INoti
         }
     }
 
-    internal async Task SimulateAsync(string? result)
+    internal async Task SimulateAsync(string? cardNumber)
     {
-        if (!CanSimulate || payment is null || (simulation is null && result is null)) return;
+        if (!ShowCard || IsBusy || payment is null || (simulation is null && string.IsNullOrWhiteSpace(cardNumber))) return;
         var id = payment.PagoId;
-        var request = simulation ??= new PaymentEvent(Guid.NewGuid(), result!);
-        Start("Enviando simulación…");
+        var request = simulation ??= new PaymentEvent(Guid.NewGuid(), cardNumber!);
+        Start("Procesando el pago de prueba…");
         try { await SubmitAsync(() => api.SimulatePaymentAsync(id, request), id); }
         finally
         {

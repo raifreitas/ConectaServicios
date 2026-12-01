@@ -24,7 +24,7 @@ internal sealed record OrderItem(int ReservaProductoId, int NegocioId, string Es
 internal sealed record PaymentItem(int PagoId, int? ReservaId, int? ReservaProductoId, decimal Monto,
     string MetodoPago, string Estado, string? ReferenciaPasarela, bool Simulado);
 internal sealed record PaymentRequest(int? ReservaId, int? ReservaProductoId, string MetodoPago, Guid ClaveOperacion);
-internal sealed record PaymentEvent(Guid EventoId, string Resultado);
+internal sealed record PaymentEvent(Guid EventoId, string NumeroTarjeta);
 public sealed record Slot(int TurnoId, string Profesional, string Sede, string Direccion, DateTimeOffset InicioUtc, DateTimeOffset FinUtc, string Estado);
 public sealed record Booking(int ReservaId, string Servicio, string Profesional, string Sede, DateTimeOffset InicioUtc, decimal PrecioAcordado, string Estado)
 {
