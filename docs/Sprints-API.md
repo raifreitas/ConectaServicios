@@ -542,3 +542,10 @@ API y MAUI compilan con cero errores y advertencias (artifacts/compilacion-post-
 - El avatar ofrece «Mi cuenta» para la sesión y «Mi cuenta y gestión» para abrir el menú ampliado. Desde «Mi cuenta» también se puede abrir gestión. Direcciones se ofrece dentro del menú según `EsCliente`; se retiró el acceso directo que se mostraba a cualquier cuenta autenticada.
 - En el Pixel 7, el menú de la titular mostró Perfil, Mis direcciones y Mis negocios. En el negocio se vieron Sedes, Servicios, Productos, Profesionales, Equipo y Agenda. La administradora con `EsCliente=false` vio Administración y abrió Categorías y Administradores. Sus opciones no incluyeron Mis direcciones. Capturas en `artifacts/bloqueantes/03-gestion/`.
 - La solución compiló con 0 errores y 0 advertencias. Windows volvió a bloquear el lanzamiento del ejecutable de prueba mediante Control de aplicaciones. Quedó pendiente el recorrido visual de gestión en Windows.
+
+### Bloqueantes de la demo, paso 4 de áreas seguras en Android
+
+- La raíz de `MainActivity` aplica los márgenes que Android comunica para barras del sistema, recortes y teclado. El ajuste es nativo de Android. Los archivos de Windows y los diseños compartidos quedaron intactos en este paso.
+- Pixel 7 API 36, verificado por toque directo. Avatar, buscador, Servicios y Productos quedaron bajo la barra superior y la navegación inferior por encima de los gestos del sistema. Se abrió Carrito, se confirmó un pedido por recojo y en Pago quedaron visibles «SIMULACIÓN LOCAL», «Sin dinero real» y el campo de tarjeta con el teclado abierto.
+- Se vieron en la ficha de Bienestar del Amazonas las etiquetas «Tu negocio» con Lucía y «Colaboras aquí» con Diego, recepcionista activo en la base temporal. Evidencia en `artifacts/bloqueantes/04-areas/`.
+- La solución compiló con 0 errores y 0 advertencias. Windows volvió a bloquear el ejecutable de prueba mediante Control de aplicaciones. Quedó pendiente el recorrido visual de Ver pedidos, gestión, áreas seguras y etiquetas del mapa en Windows. Buscar sí cuenta con verificación y captura en ambos destinos.
