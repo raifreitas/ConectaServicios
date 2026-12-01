@@ -6,6 +6,8 @@ internal sealed class ConfirmarPedidoViewModel(ApiClient api, ProductItem produc
 {
     private static readonly PropertyChangedEventArgs AllProperties = new(string.Empty);
     private OrderRequest? submission;
+    private int? destinationId;
+    private bool homeDelivery;
     private bool completed;
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -15,12 +17,22 @@ internal sealed class ConfirmarPedidoViewModel(ApiClient api, ProductItem produc
     public bool IsBusy { get; private set; }
     public bool CanDecrease => submission is null && !IsBusy && Quantity > 1;
     public bool CanIncrease => submission is null && !IsBusy && Quantity < product.MaximumOrderQuantity;
-    public bool CanConfirm => !IsBusy && !completed && product.MaximumOrderQuantity > 0;
+    public bool CanConfirm => !IsBusy && !completed && destinationId.HasValue && product.MaximumOrderQuantity > 0;
+    public bool CanEditDelivery => submission is null && !IsBusy && !completed;
     public bool CanGoBack => !IsBusy && !completed;
     public string ConfirmText => submission is null || IsBusy ? "Confirmar pedido" : "Reintentar";
     public string? Status { get; private set; }
     public bool HasStatus => !string.IsNullOrEmpty(Status);
     public Color StatusColor { get; private set; } = Ui.Muted;
+
+    internal void SetDestination(bool delivery, int? id)
+    {
+        if (!CanEditDelivery) return;
+        homeDelivery = delivery;
+        destinationId = id;
+        Status = null;
+        Refresh();
+    }
 
     internal void Increase()
     {
@@ -43,7 +55,8 @@ internal sealed class ConfirmarPedidoViewModel(ApiClient api, ProductItem produc
         // Tras una respuesta incierta, la clave y sus datos pertenecen al mismo intento.
         bool uncertain = submission is not null;
         var request = submission ??= new OrderRequest(product.NegocioId, Guid.NewGuid(),
-            [new OrderLine(product.ProductoId, Quantity)]);
+            [new OrderLine(product.ProductoId, Quantity)], homeDelivery ? "DOMICILIO" : "RECOJO",
+            homeDelivery ? destinationId : null, homeDelivery ? null : destinationId);
         IsBusy = true;
         Status = "Confirmando pedido…";
         StatusColor = Ui.Muted;

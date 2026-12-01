@@ -33,6 +33,15 @@ internal sealed class PedidosServicio(ReservasDb db)
             || (modalidad is null && (datos.DireccionEntregaId is not null || datos.SedeRecojoId is not null)))
             return Results.Problem("Elige recojo en una sede o entrega a una dirección propia.",statusCode:400);
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        // Entra de a uno antes de tomar bloqueos sobre Negocio. Dos solicitudes podían
+        // quedarse esperando al convertir simultáneamente sus bloqueos de tabla de IX a X.
+        var recurso = $"Pedido:Negocio:{datos.NegocioId}";
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            DECLARE @lock int;
+            EXEC @lock = sys.sp_getapplock
+                @Resource={recurso}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000;
+            IF @lock < 0 THROW 51005,N'No se pudo reservar el acceso al negocio. Reintenta.',1;
+            """, ct);
         // Serializa con modificaciones del catálogo y otros pedidos del mismo negocio.
         var existe = await db.Database.SqlQuery<int>($"""
             SELECT n.NegocioId AS Value FROM dbo.Negocio n WITH(UPDLOCK,HOLDLOCK)

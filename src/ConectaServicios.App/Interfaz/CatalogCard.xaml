@@ -3,7 +3,7 @@
   <VerticalStackLayout Spacing="0">
    <Grid HeightRequest="174" BackgroundColor="{AppThemeBinding Light=#FFE4D4, Dark=#3C2925}">
     <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="4"><Label Text="{Binding Symbol}" FontSize="42" TextColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}" HorizontalTextAlignment="Center"/><Label Text="{Binding Kind}" FontSize="12" TextColor="{AppThemeBinding Light=#A83B24, Dark=#FFB29B}" HorizontalTextAlignment="Center"/></VerticalStackLayout>
-    <Image Source="{Binding ImageUrl}" Aspect="AspectFill"/>
+    <Image Source="{Binding Photo}" Aspect="AspectFill"/>
    </Grid>
    <Grid Padding="16,14,16,16" ColumnDefinitions="*,Auto" ColumnSpacing="12" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="5">
     <Label Text="{Binding Category}" Grid.ColumnSpan="2" FontSize="12" TextColor="{AppThemeBinding Light=#A83B24, Dark=#FFB29B}" FontAttributes="Bold"/>

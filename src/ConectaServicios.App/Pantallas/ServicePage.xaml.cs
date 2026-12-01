@@ -4,11 +4,11 @@ internal sealed partial class ServicePage : ContentPage
 {
     private readonly ApiClient api;
     private readonly ServiceItem service;
-    private readonly Action onBooked;
+    private readonly Func<Booking, Task> onBooked;
     private CancellationTokenSource? activeRequest;
     private bool agendaOpened, booking, registering;
 
-    public ServicePage(ApiClient api, ServiceItem service, Action onBooked)
+    public ServicePage(ApiClient api, ServiceItem service, Func<Booking, Task> onBooked)
     {
         this.api = api;
         this.service = service;
@@ -92,11 +92,7 @@ internal sealed partial class ServicePage : ContentPage
             if (!await DisplayAlertAsync("Solicitar reserva", summary + "\nEl prestador debe aceptar tu solicitud.", "Solicitar", "Volver")) return;
             Ui.Announce(status, "Registrando tu reserva…");
             var result = await api.BookAsync(service.ServicioId, slot.TurnoId);
-            await DisplayAlertAsync($"Reserva #{result.ReservaId}",
-                $"{result.Servicio}\nEstado: {result.Estado}\n{Ui.BookingProgress(result.Estado)}\nPrecio acordado: {Ui.Price(result.PrecioAcordado)}",
-                "Ver mis reservas");
-            onBooked();
-            await Navigation.PopAsync();
+            await onBooked(result);
         }
         catch (ApiError ex) when (ex.Status == System.Net.HttpStatusCode.Conflict)
         {

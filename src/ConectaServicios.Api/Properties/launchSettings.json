@@ -7,6 +7,12 @@
       "applicationUrl": "http://localhost:5143",
       "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
     },
+    "demo-hotspot": {
+      "commandName": "Project",
+      "launchBrowser": false,
+      "applicationUrl": "http://0.0.0.0:5143",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    },
     "https": {
       "commandName": "Project",
       "launchBrowser": true,

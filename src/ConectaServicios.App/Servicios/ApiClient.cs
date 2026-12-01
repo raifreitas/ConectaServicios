@@ -48,7 +48,28 @@ public sealed partial class ApiClient
 {
     internal const int ProductPageSize = 20;
 
-    private readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(18) };
+    private readonly HttpClient http = new(new NgrokWarningHandler()) { Timeout = TimeSpan.FromSeconds(18) };
+
+    private sealed class NgrokWarningHandler() : DelegatingHandler(CreateTransport())
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            if (request.RequestUri is { Scheme: "https", Host: "prankster-glimmer-lilly.ngrok-free.dev", Port: 443 })
+                request.Headers.Add("ngrok-skip-browser-warning", "1");
+
+            return base.SendAsync(request, ct);
+        }
+    }
+
+    private static HttpMessageHandler CreateTransport()
+    {
+#if ANDROID && !DEBUG && !CONECTASERVICIOS_DEMO_HOTSPOT
+        // El transporte nativo de Android cerró conexiones del túnel antes de completar la respuesta.
+        return new SocketsHttpHandler { AllowAutoRedirect = false };
+#else
+        return new HttpClientHandler { AllowAutoRedirect = false };
+#endif
+    }
 #if ANDROID
     private readonly string endpoint = typeof(ApiClient).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
         .FirstOrDefault(attribute => attribute.Key == "ConectaServiciosApiUrl")?.Value ?? "";
@@ -61,7 +82,19 @@ public sealed partial class ApiClient
     private DateTimeOffset expiry;
 
     public bool SignedIn => token != null && DateTimeOffset.UtcNow < expiry;
-    internal string ImageUrl(string kind, int id) => new Uri(GetEndpoint(), $"api/imagenes/{kind}/{id}").AbsoluteUri;
+    private Uri ImageUri(string kind, int id) => new(GetEndpoint(), $"api/imagenes/{kind}/{id}");
+
+    internal ImageSource ApiImage(string kind, int id) =>
+        ImageSource.FromStream(async ct =>
+        {
+            try
+            {
+                var bytes = await http.GetByteArrayAsync(ImageUri(kind, id), ct);
+                return new MemoryStream(bytes, writable: false);
+            }
+            catch (HttpRequestException) { return null!; }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return null!; }
+        });
 
     internal async Task UploadImageAsync(string kind, int id, FileResult file)
     {
@@ -70,7 +103,7 @@ public sealed partial class ApiClient
         using var form = new MultipartFormDataContent();
         using var content = new StreamContent(stream);
         form.Add(content, "archivo", file.FileName);
-        using var request = new HttpRequestMessage(HttpMethod.Put, ImageUrl(kind, id)) { Content = form };
+        using var request = new HttpRequestMessage(HttpMethod.Put, ImageUri(kind, id)) { Content = form };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var response = await http.SendAsync(request);
         if (!response.IsSuccessStatusCode) throw new InvalidOperationException(await response.Content.ReadAsStringAsync());
@@ -160,13 +193,16 @@ public sealed partial class ApiClient
     internal Task<ReceiptItem> IssueReceiptAsync(int paymentId, ReceiptRequest data) =>
         RequestAsync<ReceiptItem>(HttpMethod.Post, $"api/pagos/{paymentId}/comprobante", data, authenticated: true);
 
-    private static bool IsAllowedEndpoint(Uri address)
+    private bool IsAllowedEndpoint(Uri address)
     {
         if (address.Scheme == Uri.UriSchemeHttps)
             return true;
 
 #if ANDROID && DEBUG
         return address.Scheme == Uri.UriSchemeHttp && address.Host == "10.0.2.2" && address.Port == 5143;
+#elif ANDROID && CONECTASERVICIOS_DEMO_HOTSPOT
+        return address.Scheme == Uri.UriSchemeHttp && address.Port == 5143
+            && address.GetLeftPart(UriPartial.Authority).Equals(endpoint, StringComparison.Ordinal);
 #elif ANDROID
         return false;
 #else

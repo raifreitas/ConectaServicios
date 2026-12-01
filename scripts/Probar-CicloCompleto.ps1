@@ -287,11 +287,10 @@ try {
         (SELECT COUNT(*) FROM dbo.DetalleReservaProducto WHERE ReservaProductoId=$oid AND ProductoId=$productId AND Cantidad=1 AND StockDescontado=1),',',
         (SELECT COUNT(*) FROM dbo.HistorialReservaProducto WHERE ReservaProductoId=$oid AND Estado='RESERVADA'))"
     $agotado='Producto no disponible o stock insuficiente.'
-    $conflictoSql='La operación entra en conflicto con los datos actuales. Actualiza y vuelve a intentarlo.'
     $pedidoAgotado=@{negocioId=$bid;claveOperacion=[Guid]::NewGuid().ToString();productos=@(@{productoId=$productId;cantidad=1})}
     $sinCompetencia=Read (Send $buyer POST '/api/reservas-productos' $pedidoAgotado) 409
     Check ($stock -eq '0' -and $filasCompetencia -eq '1,1,1' -and $order.estado -eq 'RESERVADA' -and
-        $sinStock.detail -cin @($agotado,$conflictoSql) -and $sinCompetencia.detail -ceq $agotado) "Sprint 7, prueba 1/2: última unidad HTTP 201/409, stock SQL $stock y filas de pedido/detalle/historial $filasCompetencia. Conflicto concurrente: $($sinStock.detail)"
+        $sinStock.detail -ceq $agotado -and $sinCompetencia.detail -ceq $agotado) "Sprint 7, prueba 1/2: última unidad HTTP 201/409, stock SQL $stock y filas de pedido/detalle/historial $filasCompetencia. Conflicto concurrente: $($sinStock.detail)"
     $sinControl=$pdata.Clone()
     $sinControl.controlaStock=$false
     $sinControl.stockDisponible=$null
@@ -314,11 +313,16 @@ try {
     $orderData=@{negocioId=$bid;claveOperacion=[Guid]::NewGuid().ToString();productos=@(@{productoId=$productId;cantidad=1})}
     $responses=@(EnviarPostsSimultaneos @($buyer,$buyer) @('/api/reservas-productos','/api/reservas-productos') @($orderData,$orderData))
     $codes=@($responses | ForEach-Object {[int]$_.StatusCode} | Sort-Object)
+    if (($codes -join ',') -ne '200,201') {
+        $body = ($responses | Where-Object { [int]$_.StatusCode -ge 400 } |
+            ForEach-Object { $_.Content.ReadAsStringAsync().GetAwaiter().GetResult() }) -join ' '
+        foreach ($response in $responses) { $response.Dispose() }
+        throw "Misma ClaveOperacion: HTTP $($codes -join ','). Se esperaba 200,201. $body"
+    }
     foreach ($response in $responses) {
         if ([int]$response.StatusCode -eq 201) { $order=Read $response 201 }
         else { $retry=Read $response 200 }
     }
-    if (($codes -join ',') -ne '200,201') { throw "Misma ClaveOperacion: HTTP $($codes -join ','). Se esperaba 200,201." }
     $pedidoDistinto=$orderData.Clone()
     $pedidoDistinto.productos=@(@{productoId=$productId;cantidad=2})
     $null=Read (Send $buyer POST '/api/reservas-productos' $pedidoDistinto) 409

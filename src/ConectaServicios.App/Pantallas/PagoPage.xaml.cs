@@ -6,7 +6,7 @@ internal sealed partial class PagoPage : ContentPage
     private CancellationTokenSource? lifetime;
     private bool openingReceipt;
 
-    internal PagoPage(ApiClient api, PaymentOrigin origin)
+    internal PagoPage(ApiClient api, PaymentOrigin origin, Func<Task>? returnToActivity = null)
     {
         viewModel = new PagoViewModel(api, origin);
         InitializeComponent();
@@ -33,7 +33,9 @@ internal sealed partial class PagoPage : ContentPage
         };
         back.Clicked += async (_, _) =>
         {
-            if (!viewModel.IsBusy) await Navigation.PopAsync();
+            if (viewModel.IsBusy) return;
+            if (returnToActivity is null) await Navigation.PopAsync();
+            else await returnToActivity();
         };
         viewModel.PropertyChanged += (_, _) => Render();
         Render();

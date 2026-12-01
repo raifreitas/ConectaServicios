@@ -8,5 +8,5 @@ internal sealed partial class CatalogCard : ContentView
 internal sealed record CatalogCardData(string Kind, string Symbol, string Category, string Title,
     string Subtitle, string Price, string Meta, CardAction Action)
 {
-    public string? ImageUrl { get; init; }
+    public ImageSource? Photo { get; init; }
 }

@@ -3,7 +3,7 @@ using Android.Runtime;
 
 namespace ConectaServicios.Cliente;
 
-#if DEBUG
+#if DEBUG || CONECTASERVICIOS_DEMO_HOTSPOT
 [Application(NetworkSecurityConfig = "@xml/network_security_config")]
 #else
 [Application]

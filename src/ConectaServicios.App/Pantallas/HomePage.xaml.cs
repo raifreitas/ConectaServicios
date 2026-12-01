@@ -296,9 +296,19 @@ internal sealed partial class HomePage : ContentPage
     }
     private async void CartClicked(object sender, EventArgs e) => await Navigation.PushAsync(new CartPage(api, cart, ShowOrdersAfterCheckoutAsync));
 
-    private async Task ShowOrdersAfterCheckoutAsync()
+    private Task ShowOrdersAfterCheckoutAsync() => ReturnToActivityAsync(HomeView.Orders);
+
+    private int? recentBookingId;
+
+    private async Task ShowBookingAfterRequestAsync(Booking booking)
     {
-        SelectView(HomeView.Orders);
+        recentBookingId = booking.ReservaId;
+        await ReturnToActivityAsync(HomeView.Bookings);
+    }
+
+    private async Task ReturnToActivityAsync(HomeView view)
+    {
+        SelectView(view);
         while (Navigation.NavigationStack.Contains(this) && Navigation.NavigationStack.LastOrDefault() != this)
             await Navigation.PopAsync(animated: false);
     }
@@ -378,7 +388,8 @@ internal sealed partial class HomePage : ContentPage
                 var payments = items.Length > 0 ? await LoadPaymentsAsync(request.Token) : [];
                 request.Token.ThrowIfCancellationRequested();
 
-                list.ItemsSource = items.Select(item => BookingView(item, payments)).ToArray();
+                list.ItemsSource = items.OrderByDescending(item => item.ReservaId == recentBookingId)
+                    .Select(item => BookingView(item, payments)).ToArray();
                 ShowListStatus(items.Length, payments, "Todavía no tienes reservas. Elige un servicio para comenzar.");
             }
             else if (activeView == HomeView.Orders)
@@ -444,13 +455,13 @@ internal sealed partial class HomePage : ContentPage
         item.Nombre, ConDistancia(item.Negocio, item.DistanciaMetros), Ui.Price(item.Precio), $"{item.DuracionMinutos} min · { (item.AdmiteDomicilio ? "Puede atender a domicilio" : "Atención en sede") }",
         new CardAction("Ver horarios", async () => {
             if (navigating) return; navigating = true;
-            try { await Navigation.PushAsync(new ServicePage(api, item, () => SelectView(HomeView.Bookings))); }
+            try { await Navigation.PushAsync(new ServicePage(api, item, ShowBookingAfterRequestAsync)); }
             finally { navigating = false; }
-        }, $"Ver horarios de {item.Nombre}")) { ImageUrl = api.ImageUrl("servicios",item.ServicioId) };
+        }, $"Ver horarios de {item.Nombre}")) { Photo = api.ApiImage("servicios", item.ServicioId) };
 
     private CatalogCardData ProductView(ProductItem item) => new("Producto", "◇", "Producto",
         item.Nombre, ConDistancia(item.Descripcion ?? "Producto del catálogo", item.DistanciaMetros), Ui.Price(item.Precio), ProductAvailability(item),
-        new CardAction("Ver producto", () => ShowProductAsync(item), $"Ver producto {item.Nombre}")) { ImageUrl = api.ImageUrl("productos",item.ProductoId) };
+        new CardAction("Ver producto", () => ShowProductAsync(item), $"Ver producto {item.Nombre}")) { Photo = api.ApiImage("productos", item.ProductoId) };
 
     private static string ConDistancia(string texto, double? distancia) => distancia is double metros ? $"{texto} · {Ui.Distance(metros)}" : texto;
 

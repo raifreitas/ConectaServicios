@@ -1,8 +1,4 @@
-using System.Text.Json.Nodes;
-
 namespace ConectaServicios.Cliente;
-
-internal sealed record CartDestination(int Id, string Display);
 
 internal sealed partial class CartCheckoutPage : ContentPage
 {
@@ -11,6 +7,7 @@ internal sealed partial class CartCheckoutPage : ContentPage
     private readonly int businessId;
     private readonly Func<Task> onOrdered;
     private OrderRequest? submission;
+    private int destinationRequest;
     internal CartCheckoutPage(ApiClient api,ShoppingCart cart,int businessId,Func<Task> onOrdered)
     { InitializeComponent(); this.api=api; this.cart=cart; this.businessId=businessId; this.onOrdered=onOrdered; RefreshSummary(); }
     protected override async void OnAppearing() { base.OnAppearing(); await LoadDestinationsAsync(); }
@@ -24,28 +21,19 @@ internal sealed partial class CartCheckoutPage : ContentPage
     private async void AddressClicked(object sender,EventArgs e) => await new GestionApp(api,Navigation).OpenAddressesAsync();
     private async Task LoadDestinationsAsync()
     {
+        int request = ++destinationRequest;
         destination.ItemsSource=null;
         newAddress.IsVisible=delivery.SelectedIndex==1;
         if(delivery.SelectedIndex<0) return;
         try
         {
-            CartDestination[] choices;
-            if(delivery.SelectedIndex==1)
-            {
-                var addresses=await api.ReadAsync("api/cuenta/direcciones");
-                choices=addresses.AsArray().Select(x=>new CartDestination(x!["direccionId"]!.GetValue<int>(),x["linea"]?.ToString() ?? "Dirección" )).ToArray();
-            }
-            else
-            {
-                var sites=await api.ReadAsync($"api/catalogo/negocios/{businessId}/sedes-recojo",authenticated:api.SignedIn);
-                choices=sites.AsArray().Select(x=>new CartDestination(x!["sedeId"]!.GetValue<int>(),
-                    $"{x["nombre"]} · {x["direccion"]}")).ToArray();
-            }
+            var choices = await api.CheckoutDestinationsAsync(businessId, delivery.SelectedIndex == 1);
+            if (request != destinationRequest) return;
             destination.ItemsSource=choices;
             if(choices.Length>0) destination.SelectedIndex=0;
             else Ui.Announce(status,delivery.SelectedIndex==1 ? "Agrega una dirección en Mi cuenta antes de continuar." : "No hay sedes publicadas para recoger este producto.");
         }
-        catch(Exception ex) { Ui.Announce(status,ex.Message,true); }
+        catch(Exception ex) { if (request == destinationRequest) Ui.Announce(status,ex.Message,true); }
     }
     private async void ConfirmClicked(object sender,EventArgs e)
     {

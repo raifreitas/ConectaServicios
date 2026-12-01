@@ -19,6 +19,6 @@
     <CollectionView x:Name="related" SelectionMode="None" HeightRequest="210"><CollectionView.ItemTemplate><DataTemplate x:DataType="local:RelatedProduct"><Grid ColumnDefinitions="*,Auto" Padding="0,7"><VerticalStackLayout><Label Text="{Binding Nombre}" FontAttributes="Bold" MaxLines="2"/><Label Text="{Binding PriceText}" TextColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}"/></VerticalStackLayout><Button Grid.Column="1" Text="Ver" Command="{Binding Open}" Style="{StaticResource Secondary}"/></Grid></DataTemplate></CollectionView.ItemTemplate></CollectionView>
    </VerticalStackLayout>
   </VerticalStackLayout></ScrollView>
-  <Grid Grid.Row="1" Padding="16,10" BackgroundColor="{AppThemeBinding Light=White, Dark=#2A2423}" ColumnDefinitions="*,*" ColumnSpacing="8"><Button x:Name="order" Text="Agregar al carrito" Clicked="OrderClicked"/><Button Grid.Column="1" Text="Ver carrito" Clicked="CartClicked" Style="{StaticResource Secondary}"/></Grid>
+  <Grid Grid.Row="1" Padding="16,10" BackgroundColor="{AppThemeBinding Light=White, Dark=#2A2423}" ColumnDefinitions="*,*" ColumnSpacing="8"><Button x:Name="order" Text="Agregar al carrito" Clicked="OrderClicked" Style="{StaticResource Secondary}"/><Button x:Name="buy" Grid.Column="1" Text="Comprar" Clicked="BuyClicked"/></Grid>
  </Grid>
 </ContentPage>

@@ -64,7 +64,7 @@ internal sealed partial class AccountOptionsPage : ContentPage
             fullName.Text = name; email.Text = profile["correo"]?.ToString();
             photo.IsVisible = true;
             accountId = profile["cuentaId"]?.GetValue<int>() ?? 0;
-            profilePhoto.Source = ImageSource.FromUri(new Uri(api.ImageUrl("cuentas", accountId) + "?v=" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+            profilePhoto.Source = api.ApiImage("cuentas", accountId);
             profilePhoto.IsVisible = true;
             initials.Text = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => char.ToUpperInvariant(part[0])));
         }

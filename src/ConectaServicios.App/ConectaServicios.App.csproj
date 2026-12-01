@@ -22,12 +22,36 @@
     <OutputType>Exe</OutputType>
     <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
     <ConectaServiciosApiUrl Condition="'$(Configuration)' == 'Debug' And '$(ConectaServiciosApiUrl)' == ''">http://10.0.2.2:5143</ConectaServiciosApiUrl>
+    <ConectaServiciosApiUrl Condition="'$(Configuration)' == 'Release' And '$(ConectaServiciosDemoIp)' != '' And '$(ConectaServiciosApiUrl)' == ''">http://$(ConectaServiciosDemoIp):5143</ConectaServiciosApiUrl>
+    <ConectaServiciosApiUrl Condition="'$(Configuration)' == 'Release' And '$(ConectaServiciosApiUrl)' == ''">https://prankster-glimmer-lilly.ngrok-free.dev</ConectaServiciosApiUrl>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android' And '$(Configuration)' == 'Release' And '$(ConectaServiciosDemoIp)' != ''">
+    <DefineConstants>$(DefineConstants);CONECTASERVICIOS_DEMO_HOTSPOT</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
     <AssemblyMetadata Include="ConectaServiciosApiUrl" Value="$(ConectaServiciosApiUrl)" />
     <AndroidResource Include="Platforms/Android/Debug/network_security_config.xml"
                      LogicalName="xml/network_security_config.xml" Condition="'$(Configuration)' == 'Debug'" />
   </ItemGroup>
+  <Target Name="ConfigurarRedDelHotspot" BeforeTargets="PrepareForBuild"
+          Condition="'$(TargetFramework)' == 'net10.0-android' And '$(ConectaServiciosDemoIp)' != ''">
+    <PropertyGroup>
+      <OctetoDemo>(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])</OctetoDemo>
+      <IpPrivadaDemo>^(?:10[.]$(OctetoDemo)[.]|172[.](?:1[6-9]|2[0-9]|3[01])[.]|192[.]168[.])$(OctetoDemo)[.]$(OctetoDemo)$</IpPrivadaDemo>
+      <DirectorioRedDemo>$(IntermediateOutputPath)hotspot-resources/xml</DirectorioRedDemo>
+    </PropertyGroup>
+    <Error Condition="'$(Configuration)' != 'Release'" Text="ConectaServiciosDemoIp se usa únicamente con Android Release." />
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(ConectaServiciosDemoIp)', '$(IpPrivadaDemo)'))"
+           Text="ConectaServiciosDemoIp debe ser una sola IPv4 privada en notación decimal." />
+    <Error Condition="'$(ConectaServiciosApiUrl)' != 'http://$(ConectaServiciosDemoIp):5143'"
+           Text="La URL de la API debe coincidir con ConectaServiciosDemoIp en el puerto 5143." />
+    <MakeDir Directories="$(DirectorioRedDemo)" />
+    <WriteLinesToFile File="$(DirectorioRedDemo)/network_security_config.xml" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="&lt;network-security-config&gt;&lt;base-config cleartextTrafficPermitted=&quot;false&quot; /&gt;&lt;domain-config cleartextTrafficPermitted=&quot;true&quot;&gt;&lt;domain includeSubdomains=&quot;false&quot;&gt;$(ConectaServiciosDemoIp)&lt;/domain&gt;&lt;/domain-config&gt;&lt;/network-security-config&gt;" />
+    <ItemGroup>
+      <AndroidResource Include="$(DirectorioRedDemo)/network_security_config.xml" LogicalName="xml/network_security_config.xml" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <MauiIcon Include="Resources/AppIcon/appicon.svg" />
     <MauiImage Include="Resources/Images/conecta_logo.svg" />

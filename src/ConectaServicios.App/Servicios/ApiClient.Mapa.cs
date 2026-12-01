@@ -36,7 +36,7 @@ public sealed partial class ApiClient
             authenticated: SignedIn, ct: ct);
 
     internal Task<byte[]> ReadBusinessLogoAsync(int negocioId, CancellationToken ct) =>
-        http.GetByteArrayAsync(ImageUrl("negocios", negocioId), ct);
+        http.GetByteArrayAsync(ImageUri("negocios", negocioId), ct);
 
     private static string LocationQuery(Location? ubicacion) => ubicacion is null ? ""
         : FormattableString.Invariant($"&latitud={ubicacion.Latitude}&longitud={ubicacion.Longitude}");
