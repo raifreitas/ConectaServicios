@@ -177,6 +177,11 @@ El 25 de noviembre el propietario rechazó las reglas adicionales propuestas por
 - Se aplicó 010 a `ConectaServicios_Demo` en `.\SQLEXPRESS` tras verificar `ConectaServicios_Demo_pre010_20261130_193124_947.bak` con `COPY_ONLY`, `CHECKSUM` y `RESTORE VERIFYONLY`. Se conservaron la marca de 006, las coordenadas de las siete sedes y los conteos de las tablas previas. Las restricciones de imagen quedaron habilitadas y validadas. La tabla nueva quedó vacía y la ruta de imágenes devuelve 404 hasta cargar una foto.
 - 011 y 012 quedaron pendientes. La 012 depende de 006 y de las siete sedes esperadas. El mapa respondió 200 en los radios de 100 m, 500 m, 1 km y 5 km para servicios y productos, con coordenadas en cada resultado. Se verificó el contrato HTTP. La evidencia está en `artifacts/correccion-vs-010/`.
 
+#### Imágenes del catálogo de demostración
+
+- El propietario pidió generar y cargar una imagen ilustrativa por cada ficha activa de `ConectaServicios_Demo` en `.\SQLEXPRESS`. Se generaron con ImageGen ocho fotos de servicios y seis de productos. Los 14 JPEG de 1536 × 1024 se guardaron en `assets/catalogo/demo-iquitos/`.
+- Se insertaron las 14 imágenes en `dbo.Imagen` tras verificar el identificador, nombre y negocio de cada ficha. Los 14 GET devolvieron 200 con MIME `image/jpeg` y SHA-256 idéntico al archivo local. Se comprobó la carga visual en las pestañas Servicios y Productos de MAUI para Windows. La vista general y el log HTTP quedaron en `artifacts/imagenes-catalogo/`.
+
 ### Sprint 1 completado
 
 - Consulta y edición del perfil propio con validación y unicidad de correo.
@@ -553,4 +558,9 @@ API y MAUI compilan con cero errores y advertencias (artifacts/compilacion-post-
 ### Cierre de exposición, catálogo 011
 
 - Se respaldó `ConectaServicios_Demo` en `.\SQLEXPRESS` con `COPY_ONLY` y `CHECKSUM`. `RESTORE VERIFYONLY WITH CHECKSUM` validó `ConectaServicios_Demo_pre011_20261201_002101_707.bak`.
-- En una copia restaurada de la Demo, 011 pasó de 9 a 12 servicios, de 8 a 11 productos y de 5 a 6 categorías. Se repitió sin cambios. Se conservaron los datos de 006, las coordenadas, el catálogo de agua, la restricción de 014 y el contenido de los logos de 015. Se aplicó el mismo script en la Demo, `DBCC CHECKDB` terminó sin errores y se eliminó la copia temporal. Evidencia en `artifacts/cierre-exposicion/01-catalogo/`.
+- En una copia restaurada de la Demo, 011 pasó de 9 a 12 servicios, de 8 a 11 productos y de 5 a 6 categorías. Se repitió sin cambios. Se conservaron los datos de 006, las coordenadas, el catálogo de agua, la restricción de 014 y el contenido de los logos de 015. Se aplicó el mismo script en la Demo y se eliminó la copia temporal. `DBCC CHECKCONSTRAINTS` y el `DBCC CHECKDB` posterior a las fotos terminaron sin errores. Evidencia en `artifacts/cierre-exposicion/01-catalogo/`.
+
+### Cierre de exposición, fotos del catálogo
+
+- `scripts/Cargar-Imagenes-Demo.ps1` carga las 23 fotos de servicios y productos en una base marcada como Demo con 003, 006, 011 y 013 ya cargadas. Busca por nombre de ficha y negocio, valida los JPEG y conserva las imágenes existentes. Para la instancia local se ejecuta `pwsh -File .\scripts\Cargar-Imagenes-Demo.ps1 -Servidor '.\SQLEXPRESS' -Nombre ConectaServicios_Demo`.
+- La copia temporal insertó 23 fotos la primera vez y 0 la segunda. La Demo insertó 9, conservó las 14 fotos existentes, los cuatro logos y el avatar, y en la segunda carga insertó 0. Los 23 GET de imágenes devolvieron 200 con `image/jpeg` y SHA-256 idéntico al archivo correspondiente. Los JPEG tienen entre 34 687 y 290 071 bytes. Evidencia en `artifacts/cierre-exposicion/02-fotos/`.
