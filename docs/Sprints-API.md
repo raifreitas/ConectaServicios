@@ -549,3 +549,8 @@ API y MAUI compilan con cero errores y advertencias (artifacts/compilacion-post-
 - Pixel 7 API 36, verificado por toque directo. Avatar, buscador, Servicios y Productos quedaron bajo la barra superior y la navegación inferior por encima de los gestos del sistema. Se abrió Carrito, se confirmó un pedido por recojo y en Pago quedaron visibles «SIMULACIÓN LOCAL», «Sin dinero real» y el campo de tarjeta con el teclado abierto.
 - Se vieron en la ficha de Bienestar del Amazonas las etiquetas «Tu negocio» con Lucía y «Colaboras aquí» con Diego, recepcionista activo en la base temporal. Evidencia en `artifacts/bloqueantes/04-areas/`.
 - La solución compiló con 0 errores y 0 advertencias. Windows volvió a bloquear el ejecutable de prueba mediante Control de aplicaciones. Quedó pendiente el recorrido visual de Ver pedidos, gestión, áreas seguras y etiquetas del mapa en Windows. Buscar sí cuenta con verificación y captura en ambos destinos.
+
+### Cierre de exposición, catálogo 011
+
+- Se respaldó `ConectaServicios_Demo` en `.\SQLEXPRESS` con `COPY_ONLY` y `CHECKSUM`. `RESTORE VERIFYONLY WITH CHECKSUM` validó `ConectaServicios_Demo_pre011_20261201_002101_707.bak`.
+- En una copia restaurada de la Demo, 011 pasó de 9 a 12 servicios, de 8 a 11 productos y de 5 a 6 categorías. Se repitió sin cambios. Se conservaron los datos de 006, las coordenadas, el catálogo de agua, la restricción de 014 y el contenido de los logos de 015. Se aplicó el mismo script en la Demo, `DBCC CHECKDB` terminó sin errores y se eliminó la copia temporal. Evidencia en `artifacts/cierre-exposicion/01-catalogo/`.
