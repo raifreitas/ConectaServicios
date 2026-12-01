@@ -30,6 +30,6 @@ internal sealed partial class CartPage : ContentPage
     {
         if(business.SelectedItem is not CartBusinessOption selected) return;
         if(!api.SignedIn && !await AccountPage.ShowAsync(Navigation,api)) return;
-        await Navigation.PushAsync(new CartCheckoutPage(api,cart,selected.Id,async () => { await onOrdered(); Refresh(); }));
+        await Navigation.PushAsync(new CartCheckoutPage(api, cart, selected.Id, onOrdered));
     }
 }

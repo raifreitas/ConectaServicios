@@ -6,10 +6,10 @@ internal sealed partial class ProductDetailPage : ContentPage
 {
     private readonly ApiClient api;
     private readonly ProductItem product;
-    private readonly Action onOrdered;
+    private readonly Func<Task> onOrdered;
     private readonly ShoppingCart cart;
     private string sellerName = "Negocio";
-    internal ProductDetailPage(ApiClient api, ProductItem product, ShoppingCart cart, Action onOrdered)
+    internal ProductDetailPage(ApiClient api, ProductItem product, ShoppingCart cart, Func<Task> onOrdered)
     {
         InitializeComponent(); this.api = api; this.product = product; this.cart=cart; this.onOrdered = onOrdered;
         name.Text = product.Nombre; price.Text = Ui.Price(product.Precio);
@@ -40,5 +40,5 @@ internal sealed partial class ProductDetailPage : ContentPage
         cart.Add(product);
         await DisplayAlertAsync("Carrito",$"{product.Nombre} se agregó. Tienes {cart.Count} producto(s) en el carrito.","Seguir viendo");
     }
-    private async void CartClicked(object sender,EventArgs e) => await Navigation.PushAsync(new CartPage(api,cart,() => { onOrdered(); return Task.CompletedTask; }));
+    private async void CartClicked(object sender, EventArgs e) => await Navigation.PushAsync(new CartPage(api, cart, onOrdered));
 }

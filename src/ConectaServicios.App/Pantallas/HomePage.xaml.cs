@@ -300,7 +300,14 @@ internal sealed partial class HomePage : ContentPage
         try { await ReloadAsync(); }
         finally { closingSearch = false; }
     }
-    private async void CartClicked(object sender, EventArgs e) => await Navigation.PushAsync(new CartPage(api,cart,async () => { section=MainSection.Activity; activeView=HomeView.Orders; await ReloadAsync(); }));
+    private async void CartClicked(object sender, EventArgs e) => await Navigation.PushAsync(new CartPage(api, cart, ShowOrdersAfterCheckoutAsync));
+
+    private async Task ShowOrdersAfterCheckoutAsync()
+    {
+        SelectView(HomeView.Orders);
+        while (Navigation.NavigationStack.Contains(this) && Navigation.NavigationStack.LastOrDefault() != this)
+            await Navigation.PopAsync(animated: false);
+    }
     private async void ActivityClicked(object sender, EventArgs e) => await ShowPersonalAsync(HomeView.Bookings);
     private async void OrdersClicked(object sender, EventArgs e) => await ShowPersonalAsync(HomeView.Orders);
     private async void AccountClicked(object sender, EventArgs e)
@@ -453,7 +460,7 @@ internal sealed partial class HomePage : ContentPage
         navigating = true;
         try
         {
-            await Navigation.PushAsync(new ProductDetailPage(api, item, cart, () => SelectView(HomeView.Orders)));
+            await Navigation.PushAsync(new ProductDetailPage(api, item, cart, ShowOrdersAfterCheckoutAsync));
         }
         finally { navigating = false; }
     }

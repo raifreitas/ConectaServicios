@@ -62,7 +62,6 @@ internal sealed partial class CartCheckoutPage : ContentPage
             cart.RemoveBusiness(businessId);
             await DisplayAlertAsync("Productos confirmados",$"Pedido #{result.ReservaProductoId} · {Ui.Price(result.Total)}. Puedes pagarlo desde Pedidos.","Ver pedidos");
             await onOrdered();
-            await Navigation.PopToRootAsync();
         }
         catch(Exception ex)
         {

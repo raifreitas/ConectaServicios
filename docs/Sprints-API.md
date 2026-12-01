@@ -530,3 +530,9 @@ API y MAUI compilan con cero errores y advertencias (artifacts/compilacion-post-
 - Las búsquedas vacías ya no crean un `CancellationTokenSource` de sugerencias. Las búsquedas con texto limpian la referencia antes de desechar su solicitud, incluso al cancelarla o si falla la consulta.
 - Se escribió «agua» en el campo vacío de las compilaciones reales y se activó Buscar. Windows mostró dos productos de agua y el Pixel 7 mostró Entrega programada de agua. Ambos conservaron Inicio con el botón Mapa. En el Pixel se usó el teclado para acceder a los controles de búsqueda por la superposición pendiente.
 - API, Windows y Android compilaron con 0 errores y 0 advertencias. Capturas y registros en `artifacts/bloqueantes/01-buscar/`.
+
+### Bloqueantes de la demo, paso 2 de Ver pedidos
+
+- La confirmación vuelve a la misma instancia de Inicio, selecciona Pedidos y conserva el carrito compartido por Inicio y el detalle del producto. Solo se elimina el grupo que confirmó la API.
+- En el Pixel 7 se agregaron dos productos de dos negocios, se paginó el catálogo y se abrió el carrito desde el segundo detalle. Tras confirmar recojo de un grupo y pulsar Ver pedidos, apareció el pedido #4, con pago disponible. Volver a Carrito mostró únicamente Agua mineral 1 L del negocio restante. Prueba en SQL temporal, con capturas en `artifacts/bloqueantes/02-pedidos/`.
+- La solución compiló con 0 errores y 0 advertencias. La ejecución visual de Windows quedó pendiente porque Control de aplicaciones bloqueó el ejecutable local al iniciarlo (evento 3077 de Code Integrity).
