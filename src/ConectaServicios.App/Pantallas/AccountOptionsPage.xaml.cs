@@ -7,14 +7,20 @@ internal sealed partial class AccountOptionsPage : ContentPage
     private readonly Func<bool, Task<bool>> login;
     private readonly Func<Task> openAccount;
     private readonly Func<Task> openManagement;
+    private readonly bool sellerMode;
+    private readonly Func<Task> switchMode;
     private readonly Func<Task<bool>> toggleLocation;
     private bool locationEnabled;
     private bool busy;
+    private bool isSeller;
     internal AccountOptionsPage(ApiClient api, INavigation parentNavigation, Func<bool, Task<bool>> login,
-        Func<Task> openAccount, Func<Task> openManagement, Func<Task<bool>> toggleLocation, bool locationEnabled)
+        Func<Task> openAccount, Func<Task> openManagement, Func<Task<bool>> toggleLocation, bool locationEnabled,
+        bool sellerMode, Func<Task> switchMode)
     {
         InitializeComponent(); this.api = api; this.parentNavigation = parentNavigation; this.login = login; this.openAccount = openAccount; this.toggleLocation = toggleLocation; this.locationEnabled = locationEnabled;
         this.openManagement = openManagement;
+        this.sellerMode = sellerMode;
+        this.switchMode = switchMode;
         management.IsVisible = api.SignedIn;
         seller.IsVisible = false;
         notifications.IsVisible = api.SignedIn;
@@ -69,7 +75,9 @@ internal sealed partial class AccountOptionsPage : ContentPage
             profilePhoto.Source = api.ApiImage("cuentas", accountId);
             profilePhoto.IsVisible = true;
             initials.Text = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => char.ToUpperInvariant(part[0])));
-            seller.IsVisible = profile["esPrestador"]?.GetValue<bool>() == true || (await api.CollaborationsAsync(default)).Length > 0;
+            isSeller = profile["esPrestador"]?.GetValue<bool>() == true;
+            seller.Text = sellerMode ? "Cambiar a modo cliente" : isSeller ? "Cambiar a modo vendedor" : "Empezar a vender";
+            seller.IsVisible = api.SignedIn;
         }
         catch (Exception ex) { Ui.Announce(status, ex.Message, true); }
     }
@@ -94,12 +102,13 @@ internal sealed partial class AccountOptionsPage : ContentPage
     }
     private async void SellerClicked(object sender, EventArgs e)
     {
-        if (busy || !seller.IsVisible) return;
+        if (busy || !seller.IsVisible || !api.SignedIn) return;
         busy = true;
         try
         {
             await Navigation.PopModalAsync();
-            await new GestionApp(api, parentNavigation).OpenSellerAsync();
+            if (sellerMode || isSeller) await switchMode();
+            else await new GestionApp(api, parentNavigation).StartSellerRegistrationAsync();
         }
         catch (Exception ex) { await parentNavigation.NavigationStack.Last().DisplayAlertAsync("Panel del vendedor", ex.Message, "Aceptar"); }
         finally { busy = false; }

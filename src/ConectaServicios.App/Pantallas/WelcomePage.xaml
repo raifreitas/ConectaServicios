@@ -6,7 +6,7 @@
   <Label Text="Servicios y productos en Iquitos" FontSize="18" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light=#5A615E, Dark=#CADBD5}" Margin="0,0,0,12"/>
   <Button x:Name="explore" Text="Explorar catálogo" MinimumHeightRequest="52"/>
   <Grid ColumnDefinitions="*,*" ColumnSpacing="10"><Button x:Name="login" Text="Ingresar" Style="{StaticResource Secondary}"/><Button x:Name="register" Grid.Column="1" Text="Crear cuenta" Style="{StaticResource Secondary}"/></Grid>
-  <Button x:Name="registerSeller" Text="Crear cuenta de vendedor" Style="{StaticResource Secondary}"/>
+  <Button x:Name="registerSeller" Text="Empezar a vender" Style="{StaticResource Secondary}"/>
   <Label x:Name="message" IsVisible="False"/>
  </VerticalStackLayout>
 </Grid>

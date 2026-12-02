@@ -341,13 +341,35 @@ internal sealed partial class HomePage : ContentPage
         finally { navigating = false; }
     }
 
-    private async void AvatarClicked(object sender, EventArgs e)
+    private async void AvatarClicked(object sender, EventArgs e) => await ShowAccountOptionsAsync(false);
+
+    private async Task ShowAccountOptionsAsync(bool sellerMode)
     {
-        if (openingAccountSheet) return;
+        if (openingAccountSheet || Navigation.ModalStack.Count > 0) return;
         openingAccountSheet = true;
-        try { await Navigation.PushModalAsync(new AccountOptionsPage(api, Navigation, LoginFromAvatarAsync, OpenAccountAsync,
-            OpenManagementAsync, ToggleLocationAsync, nearbyLocation is not null)); }
+        try
+        {
+            await Navigation.PushModalAsync(new AccountOptionsPage(api, Navigation, async register =>
+            {
+                if (sellerMode) await ReturnToClientAsync();
+                return await LoginFromAvatarAsync(register);
+            }, async () =>
+            {
+                if (sellerMode) await ReturnToClientAsync();
+                await OpenAccountAsync();
+            }, OpenManagementAsync, ToggleLocationAsync, nearbyLocation is not null, sellerMode,
+                sellerMode ? ReturnToClientAsync : OpenSellerModeAsync));
+        }
         finally { openingAccountSheet = false; }
+    }
+
+    private Task OpenSellerModeAsync() =>
+        new GestionApp(api, Navigation).OpenSellerAsync(() => ShowAccountOptionsAsync(true));
+
+    private async Task ReturnToClientAsync()
+    {
+        while (Navigation.NavigationStack.Contains(this) && Navigation.NavigationStack.LastOrDefault() != this)
+            await Navigation.PopAsync(animated: false);
     }
     private void UpdateNavigation()
     {

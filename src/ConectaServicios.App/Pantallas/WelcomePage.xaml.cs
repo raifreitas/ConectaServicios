@@ -11,8 +11,15 @@ internal sealed partial class WelcomePage : ContentPage
         InitializeComponent();
         login.Clicked += async (_, _) => await OpenCatalogAsync(() => AccountPage.ShowAsync(Navigation, api));
         register.Clicked += async (_, _) => await OpenCatalogAsync(() => AccountPage.ShowAsync(Navigation, api, true));
-        registerSeller.Clicked += async (_, _) => await OpenCatalogAsync(() => AccountPage.ShowAsync(Navigation, api, true), sellerOnboarding: true);
+        registerSeller.Clicked += async (_, _) => await OpenCatalogAsync(
+            () => api.SignedIn ? Task.FromResult(true) : AccountPage.ShowAsync(Navigation, api, true), sellerOnboarding: true);
         explore.Clicked += async (_, _) => await OpenCatalogAsync();
+    }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        registerSeller.Text = api.SignedIn ? "Activar perfil de vendedor" : "Empezar a vender";
     }
 
     private async Task OpenCatalogAsync(Func<Task<bool>>? authenticate = null, bool sellerOnboarding = false)
@@ -26,7 +33,8 @@ internal sealed partial class WelcomePage : ContentPage
             if (authenticate is null || await authenticate())
             {
                 await Navigation.PushAsync(new HomePage(api));
-                if (sellerOnboarding) await new GestionApp(api, Navigation).StartSellerRegistrationAsync();
+                if (sellerOnboarding && !(await api.AccountAsync(default)).EsPrestador)
+                    await new GestionApp(api, Navigation).StartSellerRegistrationAsync();
             }
         }
         catch (Exception ex)

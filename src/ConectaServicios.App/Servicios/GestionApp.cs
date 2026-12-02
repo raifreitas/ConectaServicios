@@ -48,27 +48,19 @@ internal sealed partial class GestionApp(ApiClient api, INavigation navigation)
         if (profile.EsAdministrador) cards.Add(Link("Administración", "Categorías y administradores", Administration));
         return cards.ToArray();
     }));
-    internal async Task OpenSellerAsync()
+    internal async Task OpenSellerAsync(Func<Task> openAccountOptions)
     {
         var profile = await api.AccountAsync(default);
-        var owned = profile.EsPrestador ? Rows(await api.ReadAsync("api/negocios")) : [];
+        if (!profile.EsPrestador) return;
+        var owned = Rows(await api.ReadAsync("api/negocios"));
         var collaborations = Rows(await api.ReadAsync("api/cuenta/negocios-colaborador"));
-        if (owned.Length == 1 && collaborations.Length == 0)
-        {
-            await BusinessMenu(Id(owned[0], "negocioId"), true);
-            return;
-        }
-        if (owned.Length == 0 && collaborations.Length == 1)
-        {
-            await BusinessMenu(Id(collaborations[0], "negocioId"), false, collaborations[0]);
-            return;
-        }
         var rows = owned.Select(b => Link(S(b,"nombreComercial"), "Titular · " + S(b,"estado"),
             () => BusinessMenu(Id(b,"negocioId"),true)))
             .Concat(collaborations.Select(b => Link(S(b,"nombreComercial"), "Equipo · " + S(b,"rol"),
                 () => BusinessMenu(Id(b,"negocioId"),false,b)))).ToArray();
-        await Push(new CollectionPage("Panel del vendedor", _ => Task.FromResult(rows),
-            "Elige el negocio que vas a gestionar.", profile.EsPrestador ? [new CardAction("Crear negocio", NewBusiness)] : []));
+        await Push(new CollectionPage("Modo vendedor", _ => Task.FromResult(rows),
+            "Panel del vendedor. Elige el negocio que vas a gestionar.",
+            new CardAction("Opciones de cuenta", openAccountOptions), new CardAction("Crear negocio", NewBusiness)));
     }
     private static CardData Link(string title, string detail, Func<Task> open) => new(title, detail, "", "", new CardAction("Abrir", open));
 
