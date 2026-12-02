@@ -52,13 +52,15 @@ internal sealed partial class GestionApp(ApiClient api, INavigation navigation)
     {
         var profile = await api.AccountAsync(default);
         if (!profile.EsPrestador) return;
-        var owned = Rows(await api.ReadAsync("api/negocios"));
-        var collaborations = Rows(await api.ReadAsync("api/cuenta/negocios-colaborador"));
-        var rows = owned.Select(b => Link(S(b,"nombreComercial"), "Titular · " + S(b,"estado"),
-            () => BusinessMenu(Id(b,"negocioId"),true)))
-            .Concat(collaborations.Select(b => Link(S(b,"nombreComercial"), "Equipo · " + S(b,"rol"),
-                () => BusinessMenu(Id(b,"negocioId"),false,b)))).ToArray();
-        await Push(new CollectionPage("Modo vendedor", _ => Task.FromResult(rows),
+        await Push(new CollectionPage("Modo vendedor", async ct =>
+        {
+            var owned = Rows(await api.ReadAsync("api/negocios", ct));
+            var collaborations = Rows(await api.ReadAsync("api/cuenta/negocios-colaborador", ct));
+            return owned.Select(b => Link(S(b,"nombreComercial"), "Titular · " + S(b,"estado"),
+                () => BusinessMenu(Id(b,"negocioId"),true)))
+                .Concat(collaborations.Select(b => Link(S(b,"nombreComercial"), "Equipo · " + S(b,"rol"),
+                    () => BusinessMenu(Id(b,"negocioId"),false,b)))).ToArray();
+        },
             "Panel del vendedor. Elige el negocio que vas a gestionar.",
             new CardAction("Opciones de cuenta", openAccountOptions), new CardAction("Crear negocio", NewBusiness)));
     }
