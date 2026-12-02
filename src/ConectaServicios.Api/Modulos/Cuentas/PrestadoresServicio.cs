@@ -16,12 +16,60 @@ internal sealed class PrestadoresServicio(ReservasDb db)
         AceptacionesFaltantes
     }
 
+    internal enum FalloRevision { SinPermiso, NoExiste, YaRevisada }
+
+    internal async Task<SolicitudPrestador?> Estado(int id, CancellationToken ct)
+    {
+        var solicitud = await db.Prestadores.AsNoTracking().Where(p => p.CuentaId == id)
+            .Select(p => new { p.EstadoSolicitud, p.FechaAltaUtc, p.FechaRevisionUtc, p.MotivoRevision })
+            .SingleOrDefaultAsync(ct);
+        return solicitud is null ? null : new(solicitud.EstadoSolicitud, Utc(solicitud.FechaAltaUtc),
+            solicitud.FechaRevisionUtc is { } fecha ? Utc(fecha) : null, solicitud.MotivoRevision);
+    }
+
+    internal async Task<List<SolicitudPrestadorPendiente>> Pendientes(int pagina, CancellationToken ct)
+    {
+        var filas = await (from p in db.Prestadores.AsNoTracking()
+            join c in db.Cuentas.AsNoTracking() on p.CuentaId equals c.CuentaId
+            where p.EstadoSolicitud == "PENDIENTE"
+            orderby p.FechaAltaUtc, p.CuentaId
+            select new { Prestador = p, c.Correo, c.Nombres, c.ApellidoPaterno })
+            .Skip((pagina - 1) * 50).Take(50).ToListAsync(ct);
+        return filas.Select(f => new SolicitudPrestadorPendiente(Datos(f.Prestador), f.Correo, f.Nombres, f.ApellidoPaterno)).ToList();
+    }
+
+    internal async Task<FalloRevision?> Revisar(int id, int administrador, string? motivo, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var autorizado = await db.Database.SqlQuery<int>($"""
+            SELECT COUNT(*) AS Value FROM dbo.Administrador a WITH (HOLDLOCK)
+            JOIN dbo.Cuenta c WITH (HOLDLOCK) ON c.CuentaId=a.CuentaId
+            WHERE a.CuentaId={administrador} AND c.Estado='ACTIVA'
+            """).SingleAsync(ct);
+        if (autorizado == 0) return FalloRevision.SinPermiso;
+
+        var estado = motivo is null ? "APROBADO" : "RECHAZADO";
+        var filas = await db.Prestadores.Where(p => p.CuentaId == id && p.EstadoSolicitud == "PENDIENTE")
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.EstadoSolicitud, estado)
+                .SetProperty(p => p.FechaRevisionUtc, DateTime.UtcNow)
+                .SetProperty(p => p.AdministradorRevisionId, administrador)
+                .SetProperty(p => p.MotivoRevision, motivo), ct);
+        if (filas == 0)
+            return await db.Prestadores.AnyAsync(p => p.CuentaId == id, ct) ? FalloRevision.YaRevisada : FalloRevision.NoExiste;
+
+        await tx.CommitAsync(ct);
+        return null;
+    }
+
+    private static DateTimeOffset Utc(DateTime fecha) => new(DateTime.SpecifyKind(fecha, DateTimeKind.Utc));
+
+    private static PerfilPrestador Datos(Prestador p) => new(p.CuentaId, p.TipoPrestador, p.TipoDocumento,
+        p.NumeroDocumento, p.Ruc, p.RazonSocial, Utc(p.FechaAltaUtc));
+
     internal async Task<PerfilPrestador> Perfil(int id, CancellationToken ct)
     {
         var prestador = await db.Prestadores.AsNoTracking().SingleAsync(p => p.CuentaId == id, ct);
-        return new PerfilPrestador(prestador.CuentaId, prestador.TipoPrestador, prestador.TipoDocumento,
-            prestador.NumeroDocumento, prestador.Ruc, prestador.RazonSocial,
-            new DateTimeOffset(DateTime.SpecifyKind(prestador.FechaAltaUtc, DateTimeKind.Utc)));
+        return Datos(prestador);
     }
 
     internal async Task<(PerfilPrestador? Perfil, Fallo? Error)> Guardar(DatosPrestador datos, int id, bool crear,
@@ -69,7 +117,7 @@ internal sealed class PrestadoresServicio(ReservasDb db)
             }
             else
             {
-                await db.Prestadores.Where(p => p.CuentaId == id).ExecuteUpdateAsync(setters => setters
+                await db.Prestadores.Where(p => p.CuentaId == id && p.EstadoSolicitud == "APROBADO").ExecuteUpdateAsync(setters => setters
                     .SetProperty(p => p.TipoPrestador, tipo)
                     .SetProperty(p => p.TipoDocumento, documento)
                     .SetProperty(p => p.NumeroDocumento, numero)

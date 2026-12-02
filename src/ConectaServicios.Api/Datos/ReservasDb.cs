@@ -83,7 +83,10 @@ internal sealed class ReservasDb(DbContextOptions<ReservasDb> options) : DbConte
         prestador.Property(x => x.Ruc).HasColumnType("char(11)");
         prestador.Property(x => x.RazonSocial).HasMaxLength(150);
         prestador.Property(x => x.FechaAltaUtc).HasDefaultValueSql("SYSUTCDATETIME()");
+        prestador.Property(x => x.EstadoSolicitud).IsUnicode(false).HasMaxLength(9).HasDefaultValue("PENDIENTE");
+        prestador.Property(x => x.MotivoRevision).HasMaxLength(500);
         prestador.HasOne<Cuenta>().WithOne().HasForeignKey<Prestador>(x => x.CuentaId).OnDelete(DeleteBehavior.NoAction);
+        prestador.HasOne<Cuenta>().WithMany().HasForeignKey(x => x.AdministradorRevisionId).OnDelete(DeleteBehavior.NoAction);
 
         var categoria = model.Entity<Categoria>();
         categoria.ToTable("Categoria", "dbo");

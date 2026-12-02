@@ -33,6 +33,7 @@ internal static class ImagenesEndpoints
     private static async Task<bool> Autorizado(string tipo, int id, int cuenta, ReservasDb db, CancellationToken ct)
     {
         if (tipo == "CUENTA") return id == cuenta;
+        if (!await db.Prestadores.AnyAsync(p => p.CuentaId == cuenta && p.EstadoSolicitud == "APROBADO", ct)) return false;
         if (tipo == "NEGOCIO") return await db.Negocios.AnyAsync(n => n.NegocioId == id && n.PrestadorId == cuenta, ct);
         if (tipo == "PRODUCTO")
             return await db.Productos.AnyAsync(x => x.ProductoId == id && db.Negocios.Any(n => n.NegocioId == x.NegocioId && n.PrestadorId == cuenta), ct);

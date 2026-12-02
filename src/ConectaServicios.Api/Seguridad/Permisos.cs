@@ -39,9 +39,9 @@ internal sealed class VerificarPerfil(ReservasDb db) : AuthorizationHandler<Perf
             WHERE c.CuentaId={cuentaId} AND c.Estado='ACTIVA' AND (
                 {requirement.Nombre}='CuentaActiva'
                 OR ({requirement.Nombre}='Cliente' AND EXISTS (SELECT 1 FROM dbo.Cliente p WHERE p.CuentaId=c.CuentaId))
-                OR ({requirement.Nombre}='Prestador' AND EXISTS (SELECT 1 FROM dbo.Prestador p WHERE p.CuentaId=c.CuentaId))
+                OR ({requirement.Nombre}='Prestador' AND EXISTS (SELECT 1 FROM dbo.Prestador p WHERE p.CuentaId=c.CuentaId AND p.EstadoSolicitud='APROBADO'))
                 OR ({requirement.Nombre}='OperadorNegocio' AND (
-                    EXISTS(SELECT 1 FROM dbo.Prestador p WHERE p.CuentaId=c.CuentaId)
+                    EXISTS(SELECT 1 FROM dbo.Prestador p WHERE p.CuentaId=c.CuentaId AND p.EstadoSolicitud='APROBADO')
                     OR EXISTS(SELECT 1 FROM dbo.EmpleadoNegocio e JOIN dbo.Negocio n ON n.NegocioId=e.NegocioId
                         JOIN dbo.Cuenta titular ON titular.CuentaId=n.PrestadorId
                         WHERE e.CuentaId=c.CuentaId AND e.Activo=1 AND n.Estado='ACTIVO' AND titular.Estado='ACTIVA')))

@@ -9,4 +9,8 @@ internal sealed class Prestador
     public string? Ruc { get; set; }
     public string? RazonSocial { get; set; }
     public DateTime FechaAltaUtc { get; set; }
+    public string EstadoSolicitud { get; set; } = "PENDIENTE";
+    public DateTime? FechaRevisionUtc { get; set; }
+    public int? AdministradorRevisionId { get; set; }
+    public string? MotivoRevision { get; set; }
 }

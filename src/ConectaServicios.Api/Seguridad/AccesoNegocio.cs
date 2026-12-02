@@ -13,7 +13,8 @@ internal static class AccesoNegocio
         await db.Database.SqlQuery<int>($"""
             SELECT COUNT(*) AS Value FROM dbo.Negocio n
             WHERE n.NegocioId={negocioId} AND (
-                n.PrestadorId={cuentaId} OR (
+                (n.PrestadorId={cuentaId} AND EXISTS (SELECT 1 FROM dbo.Prestador p
+                    WHERE p.CuentaId=n.PrestadorId AND p.EstadoSolicitud='APROBADO')) OR (
                     n.Estado='ACTIVO'
                     AND EXISTS(SELECT 1 FROM dbo.Cuenta titular WHERE titular.CuentaId=n.PrestadorId AND titular.Estado='ACTIVA')
                     AND EXISTS(SELECT 1 FROM dbo.EmpleadoNegocio e WITH(HOLDLOCK)

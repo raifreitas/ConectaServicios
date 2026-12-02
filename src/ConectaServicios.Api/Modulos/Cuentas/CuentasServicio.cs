@@ -16,7 +16,7 @@ internal sealed class CuentasServicio(ReservasDb db)
         db.Database.SqlQuery<PerfilCuenta>($"""
             SELECT c.CuentaId,c.Correo,c.Nombres,c.ApellidoPaterno,c.ApellidoMaterno,c.Telefono,c.Estado,
                 CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.Cliente p WHERE p.CuentaId=c.CuentaId) THEN 1 ELSE 0 END AS bit) AS EsCliente,
-                CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.Prestador p WHERE p.CuentaId=c.CuentaId) THEN 1 ELSE 0 END AS bit) AS EsPrestador,
+                CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.Prestador p WHERE p.CuentaId=c.CuentaId AND p.EstadoSolicitud='APROBADO') THEN 1 ELSE 0 END AS bit) AS EsPrestador,
                 CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.Administrador p WHERE p.CuentaId=c.CuentaId) THEN 1 ELSE 0 END AS bit) AS EsAdministrador
             FROM dbo.Cuenta c WHERE c.CuentaId={id}
             """).SingleAsync(ct);
