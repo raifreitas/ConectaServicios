@@ -2,7 +2,9 @@
 param(
     [string] $Servidor = 'localhost',
     [ValidatePattern('^[A-Za-z][A-Za-z0-9_]{0,100}$')]
-    [string] $Nombre = 'ConectaServicios_Demo'
+    [string] $Nombre = 'ConectaServicios_Demo',
+    [ValidateRange(1, 2147483647)]
+    [int[]] $Prestadores018Revisados = @()
 )
 
 $ErrorActionPreference='Stop'
@@ -11,6 +13,7 @@ $options=@('-S',$Servidor,'-E','-C','-I','-b','-l','10','-f','65001')
 $consultaPendiente=@'
 SET NOCOUNT ON;
 SELECT CASE
+    WHEN NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'ConectaServicios.SolicitudesPrestador.v1') THEN '018'
     WHEN NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'ConectaServicios.Ciclo.v1') THEN '005'
     WHEN NOT EXISTS (SELECT 1 FROM sys.check_constraints
          WHERE parent_object_id=OBJECT_ID(N'dbo.Cuenta') AND name=N'CK_Cuenta_ContrasenaHash_NoVacio'
@@ -25,6 +28,11 @@ SELECT CASE
 $pendiente=& $sqlcmd @options -d $Nombre -h -1 -W -Q $consultaPendiente
 if ($LASTEXITCODE -ne 0) { throw 'No se pudo consultar la base.' }
 $version=($pendiente -join '').Trim()
+if ($version -eq '018' -and $Prestadores018Revisados.Count -eq 0) {
+    $existentes = & $sqlcmd @options -d $Nombre -h -1 -W -Q 'SET NOCOUNT ON; SELECT COUNT(*) FROM dbo.Prestador;'
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo consultar el inventario para la migración 018.' }
+    if (($existentes -join '').Trim() -ne '0') { throw 'Revise el inventario de Prestador antes de pasar -Prestadores018Revisados.' }
+}
 if ($version) {
     $sufijo=Get-Date -Format 'yyyyMMdd_HHmmss_fff'
     $backupSql=@"
@@ -44,6 +52,14 @@ foreach ($migration in @('005_ciclo_completo.sql','007_cuenta_hash_no_vacio.sql'
     & $sqlcmd @options -d $Nombre -i (Join-Path $databaseFolder $migration)
     if ($LASTEXITCODE -ne 0) { throw "Falló $migration. Revise el mensaje de SQL Server." }
 }
+$script018 = Join-Path $databaseFolder '018_solicitudes_prestador.sql'
+$preparar018 = 'CREATE TABLE #Prestadores018Revisados (CuentaId int NOT NULL PRIMARY KEY);'
+if ($Prestadores018Revisados.Count -gt 0) {
+    $ids = ($Prestadores018Revisados | Sort-Object -Unique | ForEach-Object { "($_)" }) -join ','
+    $preparar018 += " INSERT #Prestadores018Revisados (CuentaId) VALUES $ids;"
+}
+@($preparar018, 'GO', ":r `"$script018`"") | & $sqlcmd @options -d $Nombre
+if ($LASTEXITCODE -ne 0) { throw 'Falló la migración 018. Revise el mensaje de SQL Server.' }
 $comprobar=@'
 SET NOCOUNT ON;
 DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS;
@@ -54,7 +70,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'Co
 IF OBJECT_ID(N'dbo.Imagen',N'U') IS NULL
     THROW 51005,N'La tabla de imágenes no quedó aplicada.',1;
 SELECT name,CONVERT(int,value) AS Aplicada FROM sys.extended_properties
-WHERE class=0 AND name IN (N'ConectaServicios.Ciclo.v1',N'ConectaServicios.Empleados.v1');
+WHERE class=0 AND name IN (N'ConectaServicios.Ciclo.v1',N'ConectaServicios.Empleados.v1',N'ConectaServicios.SolicitudesPrestador.v1');
 SELECT name,is_disabled,is_not_trusted FROM sys.check_constraints
 WHERE parent_object_id=OBJECT_ID(N'dbo.Cuenta') AND name=N'CK_Cuenta_ContrasenaHash_NoVacio';
 '@

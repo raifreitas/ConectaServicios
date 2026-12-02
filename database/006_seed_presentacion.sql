@@ -116,10 +116,10 @@ BEGIN TRY
     INSERT dbo.Cliente(CuentaId,FechaAltaUtc) SELECT Id,@alta FROM @cuentas WHERE Alias<>'admin';
     -- Inicialización explícita del administrador ficticio del seed.
     INSERT dbo.Administrador(CuentaId,AsignadoPorCuentaId,FechaAsignacionUtc) VALUES (@admin,@admin,@alta);
-    INSERT dbo.Prestador(CuentaId,TipoPrestador,TipoDocumento,NumeroDocumento,Ruc,RazonSocial,FechaAltaUtc) VALUES
-        (@lucia,'INDEPENDIENTE','DNI','00006101','10000006101',NULL,@alta),
-        (@carlos,'EMPRESA',NULL,NULL,'20000006102',N'Amazonía Técnica Demo SAC',@alta),
-        (@rosa,'INDEPENDIENTE','DNI','00006103','10000006103',NULL,@alta);
+    INSERT dbo.Prestador(CuentaId,TipoPrestador,TipoDocumento,NumeroDocumento,Ruc,RazonSocial,FechaAltaUtc,EstadoSolicitud) VALUES
+        (@lucia,'INDEPENDIENTE','DNI','00006101','10000006101',NULL,@alta,'APROBADO'),
+        (@carlos,'EMPRESA',NULL,NULL,'20000006102',N'Amazonía Técnica Demo SAC',@alta,'APROBADO'),
+        (@rosa,'INDEPENDIENTE','DNI','00006103','10000006103',NULL,@alta,'APROBADO');
     INSERT dbo.Direccion(CuentaId,DistritoId,Linea,Referencia,FechaRegistroUtc) VALUES
         (@ana,'160101',N'Jirón Napo 420, Iquitos',N'Domicilio ficticio de Ana — presentación',@alta),
         (@diego,'160101',N'Calle Putumayo 650, Iquitos',N'Domicilio ficticio de Diego — presentación',@alta);

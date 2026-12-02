@@ -28,7 +28,8 @@ BEGIN
     SET @cuenta = SCOPE_IDENTITY();
 END;
 IF NOT EXISTS (SELECT 1 FROM dbo.Prestador WHERE CuentaId = @cuenta)
-    INSERT dbo.Prestador(CuentaId, TipoPrestador, TipoDocumento, NumeroDocumento) VALUES (@cuenta, 'INDEPENDIENTE', 'DNI', '00016010');
+    INSERT dbo.Prestador(CuentaId, TipoPrestador, TipoDocumento, NumeroDocumento, EstadoSolicitud)
+        VALUES (@cuenta, 'INDEPENDIENTE', 'DNI', '00016010', 'APROBADO');
 SELECT @negocio = NegocioId FROM dbo.Negocio WHERE PrestadorId = @cuenta AND NombreComercial = N'Centro Bienestar Iquitos';
 IF @negocio IS NULL
 BEGIN
