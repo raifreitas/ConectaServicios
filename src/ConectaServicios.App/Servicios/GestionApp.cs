@@ -19,8 +19,8 @@ internal sealed partial class GestionApp(ApiClient api, INavigation navigation)
         new(key, label, "choice", required, initial: data?[key], options: choices) { NumericChoice = numeric };
     private static Choice[] Codes(params string[] codes) => codes.Select(c => new Choice(c, c.Replace('_', ' '))).ToArray();
     private static Choice[] Options(JsonNode? data, string key, string label = "nombre") => Rows(data).Select(n => new Choice(S(n, key), S(n, label))).ToArray();
-    private Task Form(string title, FormField[] fields, Func<JsonObject, Task> save, string description = "") =>
-        Push(new FormPage(new FormViewModel(title, description, fields, save)));
+    private Task Form(string title, FormField[] fields, Func<JsonObject, Task> save, string description = "", string saveText = "Guardar") =>
+        Push(new FormPage(new FormViewModel(title, description, fields, save, saveText)));
     private Task List(string title, string path, Func<JsonNode, CardData> render, string notice = "", params CardAction[] actions) =>
         Push(new CollectionPage(title, async ct => Rows(await api.ReadAsync(path, ct)).Select(render).ToArray(), notice, actions));
     private Task Menu(string title, params (string Label, string Detail, Func<Task> Open)[] entries) =>
@@ -41,7 +41,7 @@ internal sealed partial class GestionApp(ApiClient api, INavigation navigation)
         {
             await api.SaveAsync("api/cuenta/cliente", new(), true); await Refresh();
         }));
-        cards.Add(Link(profile.EsPrestador ? "Mi perfil de prestador" : "Ofrecer servicios o productos", "Independiente o empresa", () => Provider(profile.EsPrestador)));
+        if (profile.EsCliente || profile.EsPrestador) cards.Add(await SellerApplicationCard(profile, ct));
         if (profile.EsPrestador) cards.Add(Link("Mis negocios", "Sedes, catálogo, profesionales y equipo", Businesses));
         var collaborations = Rows(await api.ReadAsync("api/cuenta/negocios-colaborador", ct));
         cards.AddRange(collaborations.Select(b => Link(S(b, "nombreComercial"), $"Colaborador · {S(b, "rol")}", () => BusinessMenu(Id(b,"negocioId"), false, b))));
@@ -72,23 +72,6 @@ internal sealed partial class GestionApp(ApiClient api, INavigation navigation)
             async body => { await api.SaveAsync("api/cuenta", body); }, $"Cuenta #{S(p,"cuentaId")} · {S(p,"estado")}");
     }
     internal Task OpenAddressesAsync() => Addresses();
-    private async Task Provider(bool existing)
-    {
-        var p = existing ? await api.ReadAsync("api/cuenta/prestador") : null;
-        var fields = new List<FormField> { Select("tipoPrestador","Tipo de prestador",Codes("INDEPENDIENTE","EMPRESA"),p,false),
-            Select("tipoDocumento","Tipo de documento",Codes("DNI","CE","PASAPORTE"),p,false,false),
-            Text("numeroDocumento","Número de documento",p,false), Text("ruc","RUC",p,false), Text("razonSocial","Razón social",p,false) };
-        if (!existing)
-        {
-            fields.Add(Toggle("aceptaCondicionesVendedor","Acepto las condiciones de vendedor: publicar datos verídicos y atender los compromisos de mi negocio."));
-            fields.Add(Toggle("aceptaPublicacion","Acepto ser responsable de los precios, descripciones, imágenes y disponibilidad que publique."));
-            fields.Add(Toggle("aceptaPedidos","Acepto gestionar pedidos, reservas, entregas y cancelaciones según el estado registrado en la app."));
-        }
-        await Form(existing ? "Perfil de vendedor" : "Activar perfil de vendedor", fields.ToArray(),
-            async body => { await api.SaveAsync("api/cuenta/prestador",body,!existing); },
-            existing ? "Actualiza tus datos de vendedor." : "Completa tus datos y marca las tres aceptaciones para activar la gestión. Los pagos de la demo son simulados.");
-    }
-    internal Task StartSellerRegistrationAsync() => Provider(false);
     private Task Addresses() => List("Mis direcciones", "api/cuenta/direcciones", d => new(S(d,"linea"), $"{S(d,"distrito")} · {S(d,"referencia")}", Yes(d,"predeterminada") ? "Predeterminada" : "", "",
         new CardAction("Editar", () => AddressForm(d)),
         new CardAction("Usar como predeterminada", async () => { await api.SaveAsync($"api/cuenta/direcciones/{Id(d,"direccionId")}/predeterminada",null); await Refresh(); }),
@@ -224,7 +207,9 @@ internal sealed partial class GestionApp(ApiClient api, INavigation navigation)
         if (e is not null) fields.Add(Toggle("activo","Acceso activo",e));
         return Form("Permisos del empleado",fields.ToArray(),async body => { await api.SaveAsync(e is null ? $"api/negocios/{id}/empleados" : $"api/negocios/{id}/empleados/{Id(e,"cuentaId")}",body,e is null); });
     }
-    private Task Administration() => Menu("Administración",("Categorías","Servicios y productos",Categories),("Administradores","Acceso administrativo",Administrators));
+    private Task Administration() => Menu("Administración",
+        ("Solicitudes de prestador", "Revisa las solicitudes pendientes", () => SellerReviewQueue()),
+        ("Categorías", "Servicios y productos", Categories), ("Administradores", "Acceso administrativo", Administrators));
     private Task Categories() => List("Categorías","api/administracion/categorias",c => new(S(c,"nombre"),S(c,"ambito"),"","",new CardAction("Editar",() => CategoryForm(c)),new CardAction("Eliminar",() => Delete($"api/administracion/categorias/{Id(c,"categoriaId")}","¿Eliminar esta categoría?"))),"",new CardAction("Añadir categoría",() => CategoryForm(null)));
     private Task CategoryForm(JsonNode? c) => Form("Categoría",[Text("nombre","Nombre",c),Select("ambito","Ámbito",Codes("SERVICIO","PRODUCTO","AMBOS"),c,false)],
         async body => { await api.SaveAsync(c is null ? "api/administracion/categorias" : $"api/administracion/categorias/{Id(c,"categoriaId")}",body,c is null); });

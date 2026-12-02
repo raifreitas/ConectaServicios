@@ -1,11 +1,33 @@
+using System.Net;
 using System.Text.Json.Nodes;
 
 namespace ConectaServicios.Cliente;
 
 internal sealed record CartDestination(int Id, string Display);
+internal sealed record SellerApplication(string EstadoSolicitud, DateTimeOffset FechaSolicitudUtc,
+    DateTimeOffset? FechaRevisionUtc, string? MotivoRevision);
 
 public sealed partial class ApiClient
 {
+    private const string SellerReviewPath = "api/administracion/solicitudes-prestador";
+
+    internal async Task<SellerApplication?> SellerApplicationAsync(CancellationToken ct = default)
+    {
+        try { return await RequestAsync<SellerApplication>(HttpMethod.Get, "api/cuenta/prestador/solicitud", authenticated: true, ct: ct); }
+        catch (ApiError ex) when (ex.Status == HttpStatusCode.NotFound) { return null; }
+    }
+
+    internal Task<SellerApplication> SubmitSellerApplicationAsync(JsonObject body) =>
+        RequestAsync<SellerApplication>(HttpMethod.Post, "api/cuenta/prestador", body, authenticated: true);
+
+    internal Task<JsonNode> PendingSellerApplicationsAsync(int page, CancellationToken ct) =>
+        ReadAsync($"{SellerReviewPath}?pagina={page}", ct);
+
+    internal Task<SellerApplication> ReviewSellerApplicationAsync(int accountId, string? reason) => reason is null
+        ? RequestAsync<SellerApplication>(HttpMethod.Post, $"{SellerReviewPath}/{accountId}/aprobar", authenticated: true)
+        : RequestAsync<SellerApplication>(HttpMethod.Post, $"{SellerReviewPath}/{accountId}/rechazar",
+            new JsonObject { ["motivo"] = reason }, authenticated: true);
+
     internal async Task<CartDestination[]> CheckoutDestinationsAsync(int businessId, bool homeDelivery)
     {
         if (homeDelivery)

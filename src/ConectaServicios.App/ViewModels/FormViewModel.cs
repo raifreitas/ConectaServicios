@@ -68,12 +68,13 @@ internal sealed class FormViewModel : INotifyPropertyChanged
     public string Title { get; }
     public string Description { get; }
     public FormField[] Fields { get; }
+    public string SaveText { get; }
     public bool CanSave => !busy;
     public string? Status { get; private set; }
     private bool busy;
     private readonly Func<JsonObject, Task> save;
-    public FormViewModel(string title, string description, FormField[] fields, Func<JsonObject, Task> save)
-    { Title = title; Description = description; Fields = fields; this.save = save; }
+    public FormViewModel(string title, string description, FormField[] fields, Func<JsonObject, Task> save, string saveText = "Guardar")
+    { Title = title; Description = description; Fields = fields; this.save = save; SaveText = saveText; }
     public async Task<bool> SaveAsync()
     {
         if (busy) return false; busy = true; Status = "Guardando…"; Notify();

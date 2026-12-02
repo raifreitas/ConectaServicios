@@ -11,7 +11,7 @@
     <TimePicker Time="{Binding Time}" Format="HH:mm" IsVisible="{Binding IsTime}" SemanticProperties.Description="{Binding Label}"/>
    </VerticalStackLayout>
   </DataTemplate></BindableLayout.ItemTemplate></VerticalStackLayout>
-  <Label Text="{Binding Status}"/><Button Text="Guardar" Clicked="SaveClicked" IsEnabled="{Binding CanSave}"/>
+  <Label Text="{Binding Status}"/><Button Text="{Binding SaveText}" Clicked="SaveClicked" IsEnabled="{Binding CanSave}"/>
   <Button Text="Volver" Clicked="BackClicked" IsEnabled="{Binding CanSave}" Style="{StaticResource Secondary}"/>
  </VerticalStackLayout></ScrollView>
 </ContentPage>
