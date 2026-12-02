@@ -9,12 +9,16 @@ internal sealed partial class ProductDetailPage : ContentPage
     private readonly ShoppingCart cart;
     private readonly Func<Task> showOrders;
     private readonly Func<Task> openSearch;
+    private readonly Func<ProductItem, Task> compareProduct;
     private readonly string? whatsappNumber;
     private bool buying;
     private int quantity = 1;
-    internal ProductDetailPage(ApiClient api, ProductItem product, ShoppingCart cart, Func<Task> showOrders, Func<Task> openSearch)
+    internal ProductDetailPage(ApiClient api, ProductItem product, ShoppingCart cart, Func<Task> showOrders, Func<Task> openSearch,
+        Func<ProductItem, Task> compareProduct)
     {
         InitializeComponent(); this.api = api; this.product = product; this.cart=cart; this.showOrders = showOrders; this.openSearch = openSearch;
+        this.compareProduct = compareProduct;
+        compare.IsVisible = product.ArticuloId is not null;
         name.Text = Ui.DisplayText(product.Nombre); price.Text = Ui.Price(product.Precio);
         productPhoto.Source = api.ApiImage("productos", product.ProductoId);
         availability.Text = product.ControlaStock ? product.StockDisponible switch
@@ -42,7 +46,7 @@ internal sealed partial class ProductDetailPage : ContentPage
             var recommendations = page.Items.Where(x => x.ProductoId != product.ProductoId)
                 .OrderByDescending(x => x.CategoriaId == product.CategoriaId).Take(4)
                 .Select(x => new RelatedProduct(Ui.DisplayText(x.Nombre),Ui.Price(x.Precio),api.ApiImage("productos",x.ProductoId),
-                    new Command(async () => await Navigation.PushAsync(new ProductDetailPage(api,x,cart,showOrders,openSearch))))).ToArray();
+                    new Command(async () => await Navigation.PushAsync(new ProductDetailPage(api,x,cart,showOrders,openSearch,compareProduct))))).ToArray();
             related.ItemsSource = recommendations;
             relatedHeading.IsVisible = related.IsVisible = recommendations.Length > 0;
             sellerPreview.Children.Clear();
@@ -76,7 +80,14 @@ internal sealed partial class ProductDetailPage : ContentPage
     private async void BackClicked(object sender, EventArgs e) => await Navigation.PopAsync();
     private async void SellerClicked(object sender, EventArgs e) => await OpenSellerAsync();
     private async void SellerCardTapped(object sender, TappedEventArgs e) => await OpenSellerAsync();
-    private Task OpenSellerAsync() => Navigation.PushAsync(new SellerPage(api, product, cart, showOrders, openSearch));
+    private Task OpenSellerAsync() => Navigation.PushAsync(new SellerPage(api, product, cart, showOrders, openSearch, compareProduct));
+    private async void CompareClicked(object? sender, EventArgs e)
+    {
+        compare.IsEnabled = false;
+        try { await compareProduct(product); }
+        catch (Exception ex) { Ui.Announce(status, ex.Message, true); }
+        finally { compare.IsEnabled = true; }
+    }
     private void LessClicked(object sender, EventArgs e) { if (quantity > 1) quantity--; UpdateQuantity(); }
     private void MoreClicked(object sender, EventArgs e) { if (quantity < product.MaximumOrderQuantity) quantity++; UpdateQuantity(); }
     private void UpdateQuantity()

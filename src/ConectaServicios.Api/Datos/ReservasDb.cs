@@ -20,6 +20,7 @@ internal sealed class ReservasDb(DbContextOptions<ReservasDb> options) : DbConte
     public DbSet<ProfesionalServicio> ProfesionalesServicios => Set<ProfesionalServicio>();
     public DbSet<Servicio> Servicios => Set<Servicio>();
     public DbSet<Producto> Productos => Set<Producto>();
+    public DbSet<ArticuloCatalogo> ArticulosCatalogo => Set<ArticuloCatalogo>();
     public DbSet<Horario> Horarios => Set<Horario>();
     public DbSet<Turno> Turnos => Set<Turno>();
     public DbSet<Reserva> Reservas => Set<Reserva>();
@@ -199,6 +200,14 @@ internal sealed class ReservasDb(DbContextOptions<ReservasDb> options) : DbConte
         producto.Property(x => x.Precio).HasPrecision(10, 2);
         producto.HasOne<Negocio>().WithMany().HasForeignKey(x => x.NegocioId).OnDelete(DeleteBehavior.NoAction);
         producto.HasOne<Categoria>().WithMany().HasForeignKey(x => x.CategoriaId).OnDelete(DeleteBehavior.NoAction);
+        producto.HasOne<ArticuloCatalogo>().WithMany().HasForeignKey(x => x.ArticuloId).OnDelete(DeleteBehavior.NoAction);
+
+        var articulo = model.Entity<ArticuloCatalogo>();
+        articulo.ToTable("ArticuloCatalogo", "dbo");
+        articulo.HasKey(x => x.ArticuloId);
+        articulo.Property(x => x.Nombre).HasMaxLength(120);
+        articulo.Property(x => x.Marca).HasMaxLength(80);
+        articulo.Property(x => x.Presentacion).HasMaxLength(80);
 
         var horario = model.Entity<Horario>();
         horario.ToTable("Horario", "dbo", table => table.UseSqlOutputClause(false));

@@ -16,6 +16,7 @@ internal sealed partial class MapaPage : ContentPage
     private Window? trackingWindow;
     private bool askedLocationPermission;
     private string search;
+    private int? articleId;
     private bool visible;
     private LimitesMapa? bounds;
     private readonly HashSet<int> visibleSites = [];
@@ -24,10 +25,11 @@ internal sealed partial class MapaPage : ContentPage
     private CancellationTokenSource? sheetRequest;
     private bool openingBusiness;
 
-    internal MapaPage(ApiClient api, string search)
+    internal MapaPage(ApiClient api, string search, ProductItem? comparedProduct = null)
     {
         this.api = api;
         this.search = search;
+        articleId = comparedProduct?.ArticuloId;
         InitializeComponent();
 #if ANDROID
         map.HandlerChanged += (_, _) =>
@@ -40,9 +42,10 @@ internal sealed partial class MapaPage : ContentPage
         radius.SelectedIndex = 0;
         radius.IsVisible = false;
         locationStatus.Text = "Buscando tu ubicación…";
-        filter.Text = search + " ×";
-        filter.IsVisible = search.Length != 0;
-        SemanticProperties.SetDescription(filter, "Quitar filtro " + search);
+        var filterName = comparedProduct?.Nombre ?? search;
+        filter.Text = filterName + " ×";
+        filter.IsVisible = filterName.Length != 0;
+        SemanticProperties.SetDescription(filter, "Quitar filtro " + filterName);
         Ui.Announce(status, "Cargando mapa…");
     }
 
@@ -263,7 +266,7 @@ internal sealed partial class MapaPage : ContentPage
         try
         {
             pinsLocation = location;
-            var result = await api.MapBusinessesAsync(area, search, location, location is null ? null : Radios[radius.SelectedIndex], request.Token);
+            var result = await api.MapBusinessesAsync(area, search, location, location is null ? null : Radios[radius.SelectedIndex], request.Token, articleId);
             request.Token.ThrowIfCancellationRequested();
             visibleSites.Clear();
             visibleSites.UnionWith(result.Sedes.Select(x => x.SedeId));
@@ -288,7 +291,7 @@ internal sealed partial class MapaPage : ContentPage
         openBusiness.IsEnabled = false;
         try
         {
-            var ficha = await api.BusinessSiteAsync(id, search, location, 1, request.Token);
+            var ficha = await api.BusinessSiteAsync(id, search, location, 1, request.Token, articleId);
             var bitmap = await LogoNegocio.LoadAsync(api, ficha, request.Token);
             request.Token.ThrowIfCancellationRequested();
             businessName.Text = ficha.Nombre;
@@ -338,6 +341,7 @@ internal sealed partial class MapaPage : ContentPage
     private async void ClearFilter(object sender, EventArgs e)
     {
         search = "";
+        articleId = null;
         filter.IsVisible = false;
         HideSheet();
         await LoadPinsAsync();

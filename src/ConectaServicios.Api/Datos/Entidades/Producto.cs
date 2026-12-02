@@ -5,6 +5,7 @@ internal sealed class Producto
     public int ProductoId { get; set; }
     public int NegocioId { get; set; }
     public int CategoriaId { get; set; }
+    public int? ArticuloId { get; set; }
     public required string Nombre { get; set; }
     public string? Descripcion { get; set; }
     public decimal Precio { get; set; }

@@ -11,6 +11,7 @@
   </VerticalStackLayout>
   <Grid Grid.Row="1" Padding="8,12,8,0" RowDefinitions="Auto,*,Auto" RowSpacing="8">
    <VerticalStackLayout Spacing="6"><Grid x:Name="pageHeading" ColumnDefinitions="*,Auto"><Label x:Name="title" FontSize="20" FontAttributes="Bold" VerticalOptions="Center"/><Button x:Name="mapButton" Grid.Column="1" Text="Mapa" Style="{StaticResource Tab}"/><Button x:Name="refresh" Grid.Column="1" Text="Actualizar" Style="{StaticResource Tab}" IsVisible="False"/></Grid>
+    <Button x:Name="productFilters" Text="Filtros" Style="{StaticResource Secondary}" HorizontalOptions="Start" IsVisible="False" Clicked="ProductFiltersClicked"/>
     <HorizontalStackLayout x:Name="activityTabs" IsVisible="False" Spacing="8"><Button x:Name="bookings" Text="Reservas" Style="{StaticResource Tab}"/><Button x:Name="orders" Text="Pedidos" Style="{StaticResource Tab}"/></HorizontalStackLayout><Label x:Name="status" FontSize="12" IsVisible="False"/>
    </VerticalStackLayout>
    <CollectionView x:Name="list" Grid.Row="1" VerticalScrollBarVisibility="Never" SelectionMode="None" ItemTemplate="{StaticResource RecordTemplate}"><CollectionView.ItemsLayout><GridItemsLayout Orientation="Vertical" Span="2" HorizontalItemSpacing="8" VerticalItemSpacing="4"/></CollectionView.ItemsLayout></CollectionView>

@@ -9,11 +9,13 @@ internal sealed partial class SellerPage : ContentPage
     private readonly ShoppingCart cart;
     private readonly Func<Task> showOrders;
     private readonly Func<Task> openSearch;
+    private readonly Func<ProductItem, Task> compareProduct;
     private ProductItem[] allProducts = [];
     private string? selectedCategory;
     private bool loaded;
 
-    internal SellerPage(ApiClient api, ProductItem source, ShoppingCart cart, Func<Task> showOrders, Func<Task> openSearch)
+    internal SellerPage(ApiClient api, ProductItem source, ShoppingCart cart, Func<Task> showOrders, Func<Task> openSearch,
+        Func<ProductItem, Task> compareProduct)
     {
         InitializeComponent();
         this.api = api;
@@ -21,6 +23,7 @@ internal sealed partial class SellerPage : ContentPage
         this.cart = cart;
         this.showOrders = showOrders;
         this.openSearch = openSearch;
+        this.compareProduct = compareProduct;
         sellerName.Text = string.IsNullOrWhiteSpace(source.Negocio) ? $"Negocio #{businessId}" : Ui.DisplayText(source.Negocio);
         initial.Text = sellerName.Text[..1].ToUpperInvariant();
         sellerSales.Text = source.VentasNegocio > 0 ? $"{source.VentasNegocio} productos entregados" : "Tienda en ConectaServicios";
@@ -108,7 +111,7 @@ internal sealed partial class SellerPage : ContentPage
     }
 
     private Task OpenProductAsync(ProductItem product) =>
-        Navigation.PushAsync(new ProductDetailPage(api, product, cart, showOrders, openSearch));
+        Navigation.PushAsync(new ProductDetailPage(api, product, cart, showOrders, openSearch, compareProduct));
 
     private void ShowHome()
     {

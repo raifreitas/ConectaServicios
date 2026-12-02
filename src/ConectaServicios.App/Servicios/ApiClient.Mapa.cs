@@ -21,18 +21,18 @@ internal sealed record MapResults(MapLocation[] Items, int Total, int Pagina, in
 
 public sealed partial class ApiClient
 {
-    internal Task<VentanaNegocios> MapBusinessesAsync(LimitesMapa area, string texto, Location? ubicacion, int? radio, CancellationToken ct)
+    internal Task<VentanaNegocios> MapBusinessesAsync(LimitesMapa area, string texto, Location? ubicacion, int? radio, CancellationToken ct, int? articuloId)
     {
         string ventana = FormattableString.Invariant($"sur={area.Sur}&oeste={area.Oeste}&norte={area.Norte}&este={area.Este}");
         string filtroRadio = radio is null ? "" : "&radioMetros=" + radio.Value.ToString(CultureInfo.InvariantCulture);
         return RequestAsync<VentanaNegocios>(HttpMethod.Get,
-            $"api/catalogo/mapa/sedes?{ventana}&buscar={Uri.EscapeDataString(texto)}{LocationQuery(ubicacion)}{filtroRadio}",
+            $"api/catalogo/mapa/sedes?{ventana}&buscar={Uri.EscapeDataString(texto)}{LocationQuery(ubicacion)}{filtroRadio}{ArticleQuery(articuloId)}",
             authenticated: SignedIn, ct: ct);
     }
 
-    internal Task<FichaNegocio> BusinessSiteAsync(int sedeId, string texto, Location? ubicacion, int pagina, CancellationToken ct) =>
+    internal Task<FichaNegocio> BusinessSiteAsync(int sedeId, string texto, Location? ubicacion, int pagina, CancellationToken ct, int? articuloId = null) =>
         RequestAsync<FichaNegocio>(HttpMethod.Get,
-            $"api/catalogo/mapa/sedes/{sedeId}?buscar={Uri.EscapeDataString(texto)}&pagina={pagina}{LocationQuery(ubicacion)}",
+            $"api/catalogo/mapa/sedes/{sedeId}?buscar={Uri.EscapeDataString(texto)}&pagina={pagina}{LocationQuery(ubicacion)}{ArticleQuery(articuloId)}",
             authenticated: SignedIn, ct: ct);
 
     internal Task<byte[]> ReadBusinessLogoAsync(int negocioId, CancellationToken ct) =>
@@ -40,4 +40,6 @@ public sealed partial class ApiClient
 
     private static string LocationQuery(Location? ubicacion) => ubicacion is null ? ""
         : FormattableString.Invariant($"&latitud={ubicacion.Latitude}&longitud={ubicacion.Longitude}");
+
+    private static string ArticleQuery(int? articleId) => articleId is null ? "" : $"&articuloId={articleId}";
 }

@@ -23,6 +23,7 @@ SELECT CASE
     WHEN OBJECT_ID(N'dbo.Imagen',N'U') IS NULL THEN '010'
     WHEN NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID(N'dbo.Imagen')
         AND name=N'CK_Imagen_Tipo' AND definition LIKE N'%''NEGOCIO''%' AND is_disabled=0 AND is_not_trusted=0) THEN '014'
+    WHEN COL_LENGTH(N'dbo.Producto', N'ArticuloId') IS NULL THEN '019'
     ELSE '' END;
 '@
 $pendiente=& $sqlcmd @options -d $Nombre -h -1 -W -Q $consultaPendiente
@@ -60,6 +61,8 @@ if ($Prestadores018Revisados.Count -gt 0) {
 }
 @($preparar018, 'GO', ":r `"$script018`"") | & $sqlcmd @options -d $Nombre
 if ($LASTEXITCODE -ne 0) { throw 'Falló la migración 018. Revise el mensaje de SQL Server.' }
+& $sqlcmd @options -d $Nombre -i (Join-Path $databaseFolder '019_articulos_catalogo.sql')
+if ($LASTEXITCODE -ne 0) { throw 'Falló la migración 019. Revise el mensaje de SQL Server.' }
 $comprobar=@'
 SET NOCOUNT ON;
 DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS;

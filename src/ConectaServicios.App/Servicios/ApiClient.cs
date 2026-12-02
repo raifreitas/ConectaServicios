@@ -11,7 +11,8 @@ public sealed record ServiceItem(int ServicioId, int NegocioId, int CategoriaId,
 public sealed record ServicePageResult(ServiceItem[] Items, int Total, int Pagina, int TamanoPagina);
 public sealed record ProductItem(int ProductoId, int NegocioId, int CategoriaId, string Nombre, string? Descripcion,
     decimal Precio, bool ControlaStock, int? StockDisponible, bool Activo, double? DistanciaMetros = null,
-    string? Negocio = null, string? Categoria = null, string? TelefonoWhatsApp = null, int Ventas = 0, int VentasNegocio = 0)
+    string? Negocio = null, string? Categoria = null, string? TelefonoWhatsApp = null, int Ventas = 0, int VentasNegocio = 0,
+    int? ArticuloId = null, string? Marca = null, string? Presentacion = null)
 {
     internal int MaximumOrderQuantity => ControlaStock ? Math.Clamp(StockDisponible ?? 0, 0, 10000) : 10000;
 }
@@ -137,9 +138,15 @@ public sealed partial class ApiClient
         RequestAsync<ServicePageResult>(HttpMethod.Get,
             "api/servicios?buscar=" + Uri.EscapeDataString(query) + $"&pagina={page}&tamanoPagina=20" + LocationQuery(ubicacion), authenticated: SignedIn, ct: ct);
 
-    public Task<ProductPageResult> SearchProductsAsync(string query, int page, CancellationToken ct, Location? ubicacion = null) =>
+    public Task<ProductPageResult> SearchProductsAsync(string query, int page, CancellationToken ct, Location? ubicacion = null,
+        string? orden = null, string? marca = null, int? articuloId = null, int? radioMetros = null, bool disponible = false) =>
         RequestAsync<ProductPageResult>(HttpMethod.Get,
-            "api/productos?buscar=" + Uri.EscapeDataString(query) + $"&pagina={page}" + LocationQuery(ubicacion), authenticated: SignedIn, ct: ct);
+            "api/productos?buscar=" + Uri.EscapeDataString(query) + $"&pagina={page}" + LocationQuery(ubicacion)
+            + (orden is null ? "" : "&orden=" + Uri.EscapeDataString(orden))
+            + (marca is null ? "" : "&marca=" + Uri.EscapeDataString(marca))
+            + (articuloId is null ? "" : $"&articuloId={articuloId}")
+            + (radioMetros is null ? "" : $"&radioMetros={radioMetros}")
+            + (disponible ? "&disponible=true" : ""), authenticated: SignedIn, ct: ct);
 
     public Task<ProductPageResult> ProductsByBusinessAsync(int businessId, CancellationToken ct, int page = 1) =>
         RequestAsync<ProductPageResult>(HttpMethod.Get,

@@ -5,6 +5,8 @@ namespace ConectaServicios.Api;
 
 internal sealed class PedidosServicio(ReservasDb db)
 {
+    private sealed record ProductoParaPedido(decimal Precio, bool ControlaStock, int? StockDisponible);
+
     private const string ConsultaPedidos = """
         SELECT r.ReservaProductoId,r.ClienteId,r.NegocioId,r.Estado,r.Version,
             r.ModalidadEntrega,r.DireccionEntrega,r.DireccionEntregaId,r.SedeRecojoId,
@@ -84,8 +86,8 @@ internal sealed class PedidosServicio(ReservasDb db)
         decimal total = 0;
         foreach (var linea in datos.Productos.OrderBy(p => p.ProductoId))
         {
-            var producto = await db.Database.SqlQuery<ProductoItem>($"""
-                SELECT ProductoId,NegocioId,CategoriaId,Nombre,Descripcion,Precio,ControlaStock,StockDisponible,Activo
+            var producto = await db.Database.SqlQuery<ProductoParaPedido>($"""
+                SELECT Precio,ControlaStock,StockDisponible
                 FROM dbo.Producto WITH(UPDLOCK,HOLDLOCK) WHERE ProductoId={linea.ProductoId} AND NegocioId={datos.NegocioId} AND Activo=1
                 """).SingleOrDefaultAsync(ct);
             if (producto is null || (producto.ControlaStock && (producto.StockDisponible is null || producto.StockDisponible < linea.Cantidad)))

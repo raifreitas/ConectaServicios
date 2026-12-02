@@ -14,8 +14,10 @@ internal static class CatalogoProductosEndpoints
     }
 
     private static Task<IResult> Catalogo(string? buscar, int? negocioId, int? pagina, double? latitud, double? longitud,
+        string? orden, string? marca, int? articuloId, int? radioMetros, bool? disponible,
         HttpContext contexto, CatalogoProductosServicio servicio, CancellationToken ct) =>
-        servicio.Catalogo(buscar, negocioId, pagina, CompraNegocio.Comprador(contexto), latitud, longitud, ct);
+        servicio.Catalogo(buscar, negocioId, pagina, CompraNegocio.Comprador(contexto), latitud, longitud,
+            orden, marca, articuloId, radioMetros, disponible == true, ct);
 
     private static Task<IResult> Propios(int negocioId, ClaimsPrincipal user, CatalogoProductosServicio servicio,
         CancellationToken ct) =>

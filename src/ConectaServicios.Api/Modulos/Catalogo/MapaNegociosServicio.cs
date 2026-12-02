@@ -25,19 +25,21 @@ internal sealed class MapaNegociosServicio(ReservasDb db)
         SELECT 'PRODUCTO' AS Tipo, p.ProductoId AS ItemId, p.Nombre, c.Nombre AS Categoria, p.Precio
         FROM dbo.Producto p JOIN dbo.Categoria c ON c.CategoriaId=p.CategoriaId
         WHERE p.NegocioId=n.NegocioId AND p.Activo=1
+          AND (@articulo IS NULL OR (p.ArticuloId=@articulo AND (p.ControlaStock=0 OR p.StockDisponible>0)))
           AND (@texto=N'' OR CHARINDEX(@texto,p.Nombre)>0 OR CHARINDEX(@texto,n.NombreComercial)>0 OR CHARINDEX(@texto,c.Nombre)>0)
         UNION ALL
         SELECT 'SERVICIO',s.ServicioId,s.Nombre,c.Nombre,s.Precio
         FROM dbo.Servicio s JOIN dbo.Categoria c ON c.CategoriaId=s.CategoriaId
-        WHERE s.NegocioId=n.NegocioId AND s.Activo=1
+        WHERE s.NegocioId=n.NegocioId AND s.Activo=1 AND @articulo IS NULL
           AND (@texto=N'' OR CHARINDEX(@texto,s.Nombre)>0 OR CHARINDEX(@texto,n.NombreComercial)>0 OR CHARINDEX(@texto,c.Nombre)>0)
           AND
         """ + "\n" + GeografiaCatalogo.ServicioEnSede;
 
     private static SqlParameter Texto(string valor) => new("@texto", SqlDbType.NVarChar, 150) { Value = valor };
+    private static SqlParameter Articulo(int? id) => new("@articulo", SqlDbType.Int) { Value = (object?)id ?? DBNull.Value };
 
     internal async Task<VentanaNegocios> Listar(double sur, double oeste, double norte, double este, string texto,
-        double? latitud, double? longitud, int? radio, int? comprador, CancellationToken ct)
+        double? latitud, double? longitud, int? radio, int? articuloId, int? comprador, CancellationToken ct)
     {
         const int limite = 100;
         const string sql = $"""
@@ -48,14 +50,14 @@ internal sealed class MapaNegociosServicio(ReservasDb db)
             CROSS APPLY (SELECT COUNT(*) AS Total FROM ({Coincidencias}) items) coincidencias
             WHERE {Publicadas} AND d.Latitud BETWEEN @sur AND @norte AND d.Longitud BETWEEN @oeste AND @este
                 AND (@radio IS NULL OR metros.DistanciaMetros<=@radio)
-                AND (@texto=N'' OR coincidencias.Total>0)
+                AND ((@texto=N'' AND @articulo IS NULL) OR coincidencias.Total>0)
             """;
         var consulta = db.Database.SqlQueryRaw<PinNegocio>(sql,
             GeografiaCatalogo.Coordenada("@sur", sur), GeografiaCatalogo.Coordenada("@oeste", oeste),
             GeografiaCatalogo.Coordenada("@norte", norte), GeografiaCatalogo.Coordenada("@este", este),
             GeografiaCatalogo.Latitud(latitud), GeografiaCatalogo.Longitud(longitud),
             new SqlParameter("@radio", SqlDbType.Int) { Value = (object?)radio ?? DBNull.Value },
-            Texto(texto), CompraNegocio.Parametro(comprador));
+            Texto(texto), Articulo(articuloId), CompraNegocio.Parametro(comprador));
         var filas = await consulta.OrderBy(x => x.DistanciaMetros).ThenBy(x => x.SedeId).Take(limite + 1).ToListAsync(ct);
         bool hayMas = filas.Count > limite;
         if (hayMas) filas.RemoveAt(limite);
@@ -63,7 +65,7 @@ internal sealed class MapaNegociosServicio(ReservasDb db)
     }
 
     internal async Task<FichaNegocio?> Ficha(int sedeId, string texto, double? latitud, double? longitud,
-        int? comprador, int pagina, CancellationToken ct)
+        int? articuloId, int? comprador, int pagina, CancellationToken ct)
     {
         const int tamano = 20;
         const string filtroSede = " WHERE " + Publicadas + " AND sd.SedeId=@sede";
@@ -80,7 +82,7 @@ internal sealed class MapaNegociosServicio(ReservasDb db)
         var oferta = db.Database.SqlQueryRaw<OfertaSede>($"""
             SELECT items.Tipo,items.ItemId,items.Nombre,items.Categoria,items.Precio
             {Sedes} CROSS APPLY ({Coincidencias}) items{filtroSede}
-            """, new SqlParameter("@sede", sedeId), Texto(texto));
+            """, new SqlParameter("@sede", sedeId), Texto(texto), Articulo(articuloId));
         var total = await oferta.CountAsync(ct);
         var categorias = await oferta.Select(x => x.Categoria).Distinct().OrderBy(x => x).ToListAsync(ct);
         var items = await oferta.OrderBy(x => x.Nombre).ThenBy(x => x.Tipo).ThenBy(x => x.ItemId)

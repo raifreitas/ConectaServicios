@@ -33,6 +33,11 @@ internal sealed partial class HomePage : ContentPage
     private bool preserveCatalogOnReturn;
     private CancellationTokenSource? suggestionRequest;
     private Location? nearbyLocation;
+    private string? productOrder;
+    private string? productBrand;
+    private ProductItem? comparedProduct;
+    private int? productRadius;
+    private bool productsInStock;
 
     private CatalogState CurrentCatalog => activeView == HomeView.Products ? productCatalog : serviceCatalog;
     private bool IsPersonalView => activeView is HomeView.Bookings or HomeView.Orders;
@@ -145,6 +150,7 @@ internal sealed partial class HomePage : ContentPage
         if (IsPersonalView) activeView = lastCatalog;
         var current = CurrentCatalog;
         current.Query = query.Text?.Trim() ?? "";
+        if (activeView == HomeView.Products) comparedProduct = null;
         current.Page = 1;
         current.PageCount = 1;
         await ReloadAsync();
@@ -154,7 +160,7 @@ internal sealed partial class HomePage : ContentPage
     {
         if (navigating) return;
         navigating = true;
-        try { await Navigation.PushAsync(new MapaPage(api, CurrentCatalog.Query)); }
+        try { await Navigation.PushAsync(new MapaPage(api, CurrentCatalog.Query, activeView == HomeView.Products ? comparedProduct : null)); }
         catch (Exception ex) { Ui.Announce(status, $"No se pudo abrir el mapa. {ex.Message}", true); }
         finally { navigating = false; }
     }
@@ -271,6 +277,10 @@ internal sealed partial class HomePage : ContentPage
         title.IsVisible=!searchPanel.IsVisible;
         if(searchPanel.IsVisible) status.IsVisible=false;
         mapButton.IsVisible = !personal && !account && !searchPanel.IsVisible;
+        productFilters.IsVisible = viewingProducts && !personal && !account && !searchPanel.IsVisible;
+        productFilters.Text = productOrder is not null || productBrand is not null || comparedProduct is not null || productRadius is not null || productsInStock
+            ? "Filtros activos" : "Filtros";
+        if (productFilters.IsVisible && comparedProduct is not null) title.Text = "Ofertas del mismo producto";
         pagination.IsVisible = !personal && !account && !searchPanel.IsVisible && current.PageCount > 1;
         UpdateNavigation();
         previousPage.IsEnabled = current.Page > 1;
@@ -439,7 +449,9 @@ internal sealed partial class HomePage : ContentPage
             }
             else if (activeView == HomeView.Products)
             {
-                var page = await api.SearchProductsAsync(productCatalog.Query, productCatalog.Page, request.Token, nearbyLocation);
+                var page = await api.SearchProductsAsync(productCatalog.Query, productCatalog.Page, request.Token, nearbyLocation,
+                    nearbyLocation is null && productOrder == "cercania" ? null : productOrder, productBrand,
+                    comparedProduct?.ArticuloId, nearbyLocation is null ? null : productRadius, productsInStock);
                 request.Token.ThrowIfCancellationRequested();
                 if (currentSession != api.SessionVersion) return;
                 ShowCatalogPage(productCatalog, page.Items, page.Total, page.Pagina, ApiClient.ProductPageSize, "producto", ProductView);
@@ -495,9 +507,13 @@ internal sealed partial class HomePage : ContentPage
             finally { navigating = false; }
         }, $"Ver horarios de {item.Nombre}")) { Photo = api.ApiImage("servicios", item.ServicioId) };
 
-    private CatalogCardData ProductView(ProductItem item) => new("Producto", "◇", "Producto",
-        item.Nombre, ConDistancia(item.Descripcion ?? "Producto del catálogo", item.DistanciaMetros), Ui.Price(item.Precio), ProductAvailability(item),
-        new CardAction("Ver producto", () => ShowProductAsync(item), $"Ver producto {item.Nombre}")) { Photo = api.ApiImage("productos", item.ProductoId) };
+    private CatalogCardData ProductView(ProductItem item) => new("Producto", "◇", item.Categoria ?? "Producto",
+        item.Nombre, item.Negocio ?? item.Descripcion ?? "Producto del catálogo", Ui.Price(item.Precio), ProductAvailability(item),
+        new CardAction("Ver producto", () => ShowProductAsync(item), $"Ver producto {item.Nombre}"))
+        {
+            Photo = api.ApiImage("productos", item.ProductoId),
+            Distance = item.DistanciaMetros is double meters ? Ui.Distance(meters) : null
+        };
 
     private static string ConDistancia(string texto, double? distancia) => distancia is double metros ? $"{texto} · {Ui.Distance(metros)}" : texto;
 
@@ -515,7 +531,7 @@ internal sealed partial class HomePage : ContentPage
         try
         {
             preserveCatalogOnReturn = true;
-            await Navigation.PushAsync(new ProductDetailPage(api, item, cart, ShowOrdersAfterCheckoutAsync, OpenProductSearchAsync));
+            await Navigation.PushAsync(new ProductDetailPage(api, item, cart, ShowOrdersAfterCheckoutAsync, OpenProductSearchAsync, CompareProductAsync));
         }
         finally { navigating = false; }
     }
