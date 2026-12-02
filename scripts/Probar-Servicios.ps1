@@ -107,6 +107,7 @@ try {
 	& (Join-Path $PSScriptRoot 'Iniciar-Administrador.ps1') -Servidor $Servidor -Nombre $db -CuentaId $profiles[1].cuentaId
 	$adminSession = Read (Send $clients[1] POST '/api/auth/login' @{ correo=($profiles[1].correo); contrasena='PruebaLocal123!' }) 200
 	$clients[1].DefaultRequestHeaders.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $adminSession.accessToken)
+	$null = Read (Send $clients[1] POST "/api/administracion/solicitudes-prestador/$($profiles[0].cuentaId)/aprobar") 200
 	$adminCategories = @(Read (Send $clients[1] GET '/api/administracion/categorias') 200)
 	$publicCategories = @(Read (Send $clients[2] GET '/api/categorias') 200)
 	Check ($publicCategories.Count -gt 0 -and $adminCategories.Count -eq $publicCategories.Count) 'Listado público y administrativo de categorías.'

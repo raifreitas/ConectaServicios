@@ -139,9 +139,27 @@ try {
     $null = Read (Send $clients[0] POST '/api/cuenta/prestador' @{tipoPrestador='INDEPENDIENTE';tipoDocumento='DNI';numeroDocumento='abc'}) 400
     $provider = Read (Send $clients[0] POST '/api/cuenta/prestador' $independent) 201
     Check ((Sql "SELECT COUNT(*) FROM dbo.AceptacionCuenta WHERE CuentaId=$($profiles[0].cuentaId) AND Tipo LIKE 'VENDEDOR_%'") -eq '3') 'El alta de vendedor guarda tres aceptaciones con fecha y versión.'
+    $queue = '/api/administracion/solicitudes-prestador'
+    $null = Read (Send $clients[0] GET '/api/cuenta/prestador') 403
+    $null = Read (Send $clients[0] GET '/api/negocios') 403
+    $null = Read (Send $clients[0] GET '/api/negocios/1/agenda/horarios') 403
+    $null = Read (Send $clients[0] GET $queue) 403
+    $null = Read (Send $clients[0] POST "$queue/$($profiles[0].cuentaId)/aprobar") 403
+    $pending = Read (Send $clients[0] GET '/api/cuenta/prestador/solicitud') 200
+    $accountPending = Read (Send $clients[0] GET '/api/cuenta') 200
+    Check ($provider.estadoSolicitud -eq 'PENDIENTE' -and $pending.estadoSolicitud -eq 'PENDIENTE' -and
+        $accountPending.esCliente -and !$accountPending.esPrestador) 'Una solicitud pendiente conserva Cliente y bloquea permisos de titular y administración.'
+    & (Join-Path $PSScriptRoot 'Iniciar-Administrador.ps1') -Servidor $Servidor -Nombre $db -CuentaId $profiles[2].cuentaId
+    $queueItems = @(Read (Send $clients[2] GET $queue) 200)
+    Check ($queueItems.Count -eq 1 -and $queueItems[0].perfil.cuentaId -eq $profiles[0].cuentaId) 'El administrador ve los datos de la solicitud pendiente.'
+    $approved = Read (Send $clients[2] POST "$queue/$($profiles[0].cuentaId)/aprobar") 200
+    Check ($approved.estadoSolicitud -eq 'APROBADO' -and $approved.fechaRevisionUtc -and
+        (Sql "SELECT AdministradorRevisionId FROM dbo.Prestador WHERE CuentaId=$($profiles[0].cuentaId)") -eq "$($profiles[2].cuentaId)") 'La aprobación registra fecha UTC y administrador.'
+    $null = Read (Send $clients[2] POST "$queue/$($profiles[0].cuentaId)/rechazar" @{motivo='Fuera de plazo'}) 409
     $null = Read (Send $clients[0] GET '/api/cuenta/prestador') 200
+    $null = Read (Send $clients[0] GET '/api/negocios') 200
     $combined = Read (Send $clients[0] GET '/api/cuenta') 200
-    Check ($combined.esCliente -and $combined.esPrestador -and $provider.cuentaId -eq $combined.cuentaId) 'Una misma cuenta actúa como cliente y prestador con el token existente.'
+    Check ($combined.esCliente -and $combined.esPrestador -and $profiles[0].cuentaId -eq $combined.cuentaId) 'Una misma cuenta actúa como cliente y prestador con el token existente.'
     $null = Read (Send $clients[0] POST '/api/cuenta/prestador' $independent) 409
     $null = Read (Send $clients[1] POST '/api/cuenta/prestador' $independent) 409
     $altaEmpresa = Send $clients[1] POST '/api/cuenta/prestador' $company
@@ -149,6 +167,22 @@ try {
     $jsonAltaEmpresa = $altaEmpresa.Content.ReadAsStringAsync().GetAwaiter().GetResult()
     $empresaCreada = Read $altaEmpresa 201
     $null = Read (Send $clients[2] POST '/api/cuenta/prestador' $company) 409
+    $aprobarEmpresa = "$queue/$($profiles[1].cuentaId)/aprobar"
+    $decisiones = @($clients[2].PostAsync($aprobarEmpresa, $null), $clients[2].PostAsync($aprobarEmpresa, $null))
+    $codigos = @($decisiones | ForEach-Object {
+        $decision = $_.GetAwaiter().GetResult()
+        try { [int]$decision.StatusCode } finally { $decision.Dispose() }
+    } | Sort-Object)
+    Check (($codigos -join ',') -eq '200,409') 'Dos decisiones simultáneas sobre la misma solicitud dan 200 y 409.'
+    $rechazo = "$queue/$($profiles[3].cuentaId)/rechazar"
+    $datosRechazo = $independent.Clone()
+    $datosRechazo.numeroDocumento = '11113333'
+    $null = Read (Send $clients[3] POST '/api/cuenta/prestador' $datosRechazo) 201
+    $null = Read (Send $clients[2] POST $rechazo @{motivo=' '}) 400
+    $null = Read (Send $clients[2] POST $rechazo @{motivo='Documento incompleto'}) 200
+    $estadoRechazo = Read (Send $clients[3] GET '/api/cuenta/prestador/solicitud') 200
+    $null = Read (Send $clients[3] GET '/api/negocios') 403
+    Check ($estadoRechazo.estadoSolicitud -eq 'RECHAZADO' -and $estadoRechazo.motivoRevision -eq 'Documento incompleto') 'El rechazo muestra al solicitante el motivo y mantiene bloqueada la gestión.'
     $company.razonSocial = 'Empresa editada'
     $company.cuentaId = $profiles[0].cuentaId
     $editedProvider = Read (Send $clients[1] PUT '/api/cuenta/prestador' $company) 200
@@ -156,9 +190,9 @@ try {
     Check ($editedProvider.razonSocial -eq 'Empresa editada' -and $unchangedProvider.tipoPrestador -eq 'INDEPENDIENTE') 'Alta independiente y empresa, unicidad de documentos y edición privada.'
     $documentoDuplicado = Read (Send $clients[1] PUT '/api/cuenta/prestador' $independent) 409
     $empresaTrasConflicto = Read (Send $clients[1] GET '/api/cuenta/prestador') 200
-    Check ($ubicacionEmpresa.OriginalString -eq '/api/cuenta/prestador' -and
-        $jsonAltaEmpresa -match '"fechaAltaUtc"\s*:\s*"[^"]+\+00:00"' -and
-        $empresaTrasConflicto.fechaAltaUtc -eq $empresaCreada.fechaAltaUtc -and
+    Check ($ubicacionEmpresa.OriginalString -eq '/api/cuenta/prestador/solicitud' -and
+        $jsonAltaEmpresa -match '"fechaSolicitudUtc"\s*:\s*"[^"]+\+00:00"' -and
+        $empresaTrasConflicto.fechaAltaUtc -eq $empresaCreada.fechaSolicitudUtc -and
         $documentoDuplicado.detail -ceq 'El perfil, documento o RUC ya está registrado.' -and
         $empresaTrasConflicto.tipoPrestador -eq 'EMPRESA' -and $empresaTrasConflicto.ruc -eq '20000000099' -and
         $empresaTrasConflicto.razonSocial -eq 'Empresa editada') 'Alta de prestador conserva Location y fecha UTC. Edición con documento duplicado devuelve 409 y conserva el perfil.'
@@ -190,7 +224,6 @@ try {
         foreach ($respuestaCliente in $respuestasCliente) { $respuestaCliente.Dispose() }
     }
 
-    & (Join-Path $PSScriptRoot 'Iniciar-Administrador.ps1') -Servidor $Servidor -Nombre $db -CuentaId $profiles[2].cuentaId
     $blocked = $false
     try { & (Join-Path $PSScriptRoot 'Iniciar-Administrador.ps1') -Servidor $Servidor -Nombre $db -CuentaId $profiles[3].cuentaId }
     catch { $blocked = $true }
@@ -231,8 +264,17 @@ try {
         Check (($codes -join ',') -eq '201,409') 'Altas concurrentes con el mismo documento producen 201 y 409.'
     } finally { $content1.Dispose(); $content2.Dispose() }
 
+    $estadoAntes018 = Sql "SELECT STRING_AGG(CONCAT(CuentaId,':',EstadoSolicitud), ',') WITHIN GROUP (ORDER BY CuentaId) FROM dbo.Prestador"
+    & $sqlcmd @options -d $db -i (Join-Path $repo 'database/018_solicitudes_prestador.sql')
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la reaplicación de 018.' }
+    Check ((Sql "SELECT STRING_AGG(CONCAT(CuentaId,':',EstadoSolicitud), ',') WITHIN GROUP (ORDER BY CuentaId) FROM dbo.Prestador") -eq $estadoAntes018) 'Reaplicar 018 conserva los estados pendientes, aprobados y rechazados.'
+
     $openapi = Read (Send $clients[2] GET '/openapi/v1.json') 200
     Check ($null -ne $openapi.paths.'/api/cuenta'.get.security[0].PSObject.Properties['Bearer'] -and $null -ne $openapi.paths.'/api/administracion/administradores'.post.security[0].PSObject.Properties['Bearer'] -and $openapi.components.securitySchemes.Bearer.scheme -eq 'bearer' -and !$openapi.paths.'/api/auth/login'.post.security) 'OpenAPI vincula las rutas protegidas al esquema Bearer y mantiene el login público.'
+    Check ($openapi.paths.'/api/cuenta/prestador/solicitud'.get.security[0].PSObject.Properties['Bearer'] -and
+        $openapi.paths.$queue.get.security[0].PSObject.Properties['Bearer'] -and
+        $openapi.paths."$queue/{cuentaId}/aprobar".post.security[0].PSObject.Properties['Bearer'] -and
+        $openapi.paths."$queue/{cuentaId}/rechazar".post.security[0].PSObject.Properties['Bearer']) 'Las cuatro rutas nuevas de solicitud y revisión aparecen en OpenAPI con Bearer.'
     $pruebaHash = Sql @"
 DECLARE @id int=$($profiles[0].cuentaId);
 DECLARE @correo nvarchar(254)=N'hash-vacio-$db@example.invalid';

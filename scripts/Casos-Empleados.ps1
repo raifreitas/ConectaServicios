@@ -103,6 +103,7 @@ $null=Read (Send $recepcion GET "/api/negocios/$eid/agenda/horarios") 200
 Check $true 'Empleados: suspensión de empleado/dueño o negocio inactivo invalida la delegación.'
 # Tener perfil prestador propio no permite administrar el equipo de otra persona.
 $null=Read (Send $recepcion POST '/api/cuenta/prestador' @{tipoPrestador='EMPRESA';ruc='20000000088';razonSocial='Otra empresa';aceptaCondicionesVendedor=$true;aceptaPublicacion=$true;aceptaPedidos=$true}) 201
+$null=Read (Send $owner POST "/api/administracion/solicitudes-prestador/$recId/aprobar") 200
 $null=Read (Send $recepcion GET $rutaEquipo) 404
 $null=Read (Send $recepcion PUT "$rutaEquipo/$recId" @{rol='ENCARGADO';activo=$true}) 404
 $null=Read (Send $recepcion DELETE "$rutaEquipo/$pedId") 404

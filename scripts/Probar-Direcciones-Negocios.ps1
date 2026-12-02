@@ -98,6 +98,7 @@ try {
 	Check $true 'Direcciones y negocios exigen sesión.'
 
 	$accounts = @()
+	$solicitantes = @()
 	foreach ($client in $clients) {
 		$email = [Guid]::NewGuid().ToString('N') + '@example.invalid'
 		$session = Read (Send $client POST '/api/auth/registro' @{ correo=$email; contrasena='PruebaLocal123!'; nombres='Prueba'; apellidoPaterno='SprintDos'; aceptaTerminos=$true; aceptaPrivacidad=$true }) 200
@@ -105,7 +106,19 @@ try {
 		$document = [string](Get-Random -Minimum 10000000 -Maximum 100000000)
 		$null = Read (Send $client POST '/api/cuenta/prestador' @{ tipoPrestador='INDEPENDIENTE'; tipoDocumento='DNI'; numeroDocumento=$document; aceptaCondicionesVendedor=$true; aceptaPublicacion=$true; aceptaPedidos=$true }) 201
 		$accounts += $email
+		$solicitantes += (Read (Send $client GET '/api/cuenta') 200).cuentaId
 	}
+	$admin = [Net.Http.HttpClient]::new()
+	$admin.BaseAddress = [Uri]$url
+	$admin.Timeout = [TimeSpan]::FromSeconds(20)
+	$adminSession = Read (Send $admin POST '/api/auth/registro' @{
+		correo=([Guid]::NewGuid().ToString('N')+'@example.invalid'); contrasena='PruebaLocal123!'; nombres='Admin'; apellidoPaterno='Prueba'; aceptaTerminos=$true; aceptaPrivacidad=$true
+	}) 200
+	$admin.DefaultRequestHeaders.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$adminSession.accessToken)
+	$adminId = (Read (Send $admin GET '/api/cuenta') 200).cuentaId
+	& (Join-Path $PSScriptRoot 'Iniciar-Administrador.ps1') -Servidor $Servidor -Nombre $db -CuentaId $adminId
+	foreach ($id in $solicitantes) { $null = Read (Send $admin POST "/api/administracion/solicitudes-prestador/$id/aprobar") 200 }
+	$admin.Dispose()
 	$parallelClient = [Net.Http.HttpClient]::new()
 	$parallelClient.BaseAddress = [Uri]$url
 	$parallelClient.Timeout = [TimeSpan]::FromSeconds(20)

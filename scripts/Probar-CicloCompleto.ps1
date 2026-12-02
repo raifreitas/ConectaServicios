@@ -107,12 +107,13 @@ try {
     }
     $owner=$clients[0]; $buyer=$clients[1]; $other=$clients[2]
     $null=Read (Send $owner POST '/api/cuenta/prestador' @{tipoPrestador='EMPRESA';ruc='20000000099';razonSocial='Empresa simulada';aceptaCondicionesVendedor=$true;aceptaPublicacion=$true;aceptaPedidos=$true}) 201
+    & (Join-Path $PSScriptRoot 'Iniciar-Administrador.ps1') -Servidor $Servidor -Nombre $db -CuentaId $profiles[0].cuentaId
+    $null=Read (Send $owner POST "/api/administracion/solicitudes-prestador/$($profiles[0].cuentaId)/aprobar") 200
     $business=Read (Send $owner POST '/api/negocios' @{nombreComercial='Negocio integral';primeraSede=@{nombre='Principal';distritoId='160101';linea='Calle Prueba 100';ofreceDelivery=$false}}) 201
     $bid=$business.negocioId
     $sedes=@(Read (Send $owner GET "/api/negocios/$bid/sedes") 200)
     $categories=@(Read (Send $buyer GET '/api/categorias') 200)
     $category=($categories | Where-Object { $_.ambito -in @('SERVICIO','AMBOS') } | Select-Object -First 1).categoriaId
-    & (Join-Path $PSScriptRoot 'Iniciar-Administrador.ps1') -Servidor $Servidor -Nombre $db -CuentaId $profiles[0].cuentaId
     $pcategory=(Read (Send $owner POST '/api/administracion/categorias' @{nombre='Productos de prueba';ambito='PRODUCTO'}) 201).categoriaId
     $svc=Read (Send $owner POST "/api/negocios/$bid/servicios" @{categoriaId=$category;nombre='Servicio integral';duracionMinutos=30;precio=45.50;admiteDomicilio=$true;activo=$true}) 201
     $sid=$svc.servicioId
