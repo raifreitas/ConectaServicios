@@ -27,6 +27,8 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android' And '$(Configuration)' == 'Release' And '$(ConectaServiciosDemoIp)' != ''">
     <DefineConstants>$(DefineConstants);CONECTASERVICIOS_DEMO_HOTSPOT</DefineConstants>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+    <RuntimeIdentifiers Condition="'$(RuntimeIdentifiers)' == '' And '$(RuntimeIdentifier)' == ''">android-arm64</RuntimeIdentifiers>
   </PropertyGroup>
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
     <AssemblyMetadata Include="ConectaServiciosApiUrl" Value="$(ConectaServiciosApiUrl)" />
