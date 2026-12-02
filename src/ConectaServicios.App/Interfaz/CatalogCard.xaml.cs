@@ -9,4 +9,6 @@ internal sealed record CatalogCardData(string Kind, string Symbol, string Catego
     string Subtitle, string Price, string Meta, CardAction Action)
 {
     public ImageSource? Photo { get; init; }
+    public bool IsService => Kind == "Servicio";
+    public double PhotoHeight => IsService ? 112 : 154;
 }

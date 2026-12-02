@@ -96,11 +96,11 @@ try {
 	$profiles = @()
 	foreach ($client in $clients) {
 		$email = [Guid]::NewGuid().ToString('N') + '@example.invalid'
-		$session = Read (Send $client POST '/api/auth/registro' @{ correo=$email; contrasena='PruebaLocal123!'; nombres='Prueba'; apellidoPaterno='Servicios' }) 200
+		$session = Read (Send $client POST '/api/auth/registro' @{ correo=$email; contrasena='PruebaLocal123!'; nombres='Prueba'; apellidoPaterno='Servicios'; aceptaTerminos=$true; aceptaPrivacidad=$true }) 200
 		$client.DefaultRequestHeaders.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $session.accessToken)
 		$profiles += Read (Send $client GET '/api/cuenta') 200
 	}
-	$null = Read (Send $clients[0] POST '/api/cuenta/prestador' @{ tipoPrestador='INDEPENDIENTE'; tipoDocumento='DNI'; numeroDocumento=[string](Get-Random -Minimum 10000000 -Maximum 100000000) }) 201
+	$null = Read (Send $clients[0] POST '/api/cuenta/prestador' @{ tipoPrestador='INDEPENDIENTE'; tipoDocumento='DNI'; numeroDocumento=[string](Get-Random -Minimum 10000000 -Maximum 100000000); aceptaCondicionesVendedor=$true; aceptaPublicacion=$true; aceptaPedidos=$true }) 201
 	$null = Read (Send $clients[0] GET '/api/administracion/categorias') 403
 	Check $true 'Una cuenta autenticada sin rol administrador no puede administrar categorías.'
 

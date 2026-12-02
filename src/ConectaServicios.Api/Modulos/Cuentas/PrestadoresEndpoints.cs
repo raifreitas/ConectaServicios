@@ -45,6 +45,8 @@ internal static class PrestadoresEndpoints
             "El independiente requiere documento. La empresa requiere RUC y razón social de hasta 150 caracteres.", statusCode: 400),
         PrestadoresServicio.Fallo.Duplicado => Results.Problem(
             "El perfil, documento o RUC ya está registrado.", statusCode: 409),
+        PrestadoresServicio.Fallo.AceptacionesFaltantes => Results.Problem(
+            "Acepta las condiciones de vendedor, publicación y gestión de pedidos.", statusCode: 400),
         _ => throw new ArgumentOutOfRangeException(nameof(fallo))
     };
 }

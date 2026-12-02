@@ -30,6 +30,7 @@ internal sealed partial class HomePage : ContentPage
     private bool searching;
     private bool changingQuery;
     private bool closingSearch;
+    private bool preserveCatalogOnReturn;
     private CancellationTokenSource? suggestionRequest;
     private Location? nearbyLocation;
 
@@ -75,6 +76,13 @@ internal sealed partial class HomePage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        if (preserveCatalogOnReturn && !IsPersonalView && section is MainSection.Home or MainSection.Explore)
+        {
+            preserveCatalogOnReturn = false;
+            await RefreshPanelAccessAsync(default);
+            return;
+        }
+        preserveCatalogOnReturn = false;
         if (!navigating) await ReloadAsync();
         else await RefreshPanelAccessAsync(default);
     }
@@ -268,17 +276,20 @@ internal sealed partial class HomePage : ContentPage
         previousPage.IsEnabled = current.Page > 1;
         nextPage.IsEnabled = current.Page < current.PageCount;
         pageInfo.Text = $"Página {current.Page} de {current.PageCount}";
-        SetSelected(catalog, activeView == HomeView.Services);
-        SetSelected(products, viewingProducts);
+        SetSelected(catalog, activeView == HomeView.Services, compact: true);
+        SetSelected(products, viewingProducts, compact: true);
+        serviceUnderline.IsVisible = activeView == HomeView.Services;
+        productUnderline.IsVisible = viewingProducts;
         SetSelected(bookings, activeView == HomeView.Bookings);
         SetSelected(orders, activeView == HomeView.Orders);
     }
     internal void RefreshTheme() => UpdateHeader();
 
-    private static void SetSelected(Button button, bool selected)
+    private static void SetSelected(Button button, bool selected, bool compact = false)
     {
-        button.BackgroundColor = selected ? Ui.Teal : Ui.Surface;
-        button.TextColor = selected ? Ui.OnPrimary : Ui.Teal;
+        button.BackgroundColor = compact ? Colors.Transparent : selected ? Ui.Teal : Ui.Surface;
+        button.TextColor = compact ? Ui.Ink : selected ? Ui.OnPrimary : Ui.Teal;
+        button.FontAttributes = compact && selected ? FontAttributes.Bold : FontAttributes.None;
     }
 
     private async void HomeClicked(object sender, EventArgs e)
@@ -352,7 +363,7 @@ internal sealed partial class HomePage : ContentPage
             labels[i].TextColor = selected ? Ui.Teal : Ui.Muted;
             labels[i].FontAttributes = selected ? FontAttributes.Bold : FontAttributes.None;
             icons[i].Stroke = selected ? Ui.Teal : Ui.Muted;
-            backgrounds[i].BackgroundColor = selected ? Ui.Mint : Ui.Surface;
+            backgrounds[i].BackgroundColor = Colors.Transparent;
         }
     }
 
@@ -383,6 +394,7 @@ internal sealed partial class HomePage : ContentPage
             }
             if (activeView == HomeView.Bookings)
             {
+                list.ItemsLayout = new LinearItemsLayout(ItemsLayoutOrientation.Vertical);
                 list.ItemTemplate = (DataTemplate)Application.Current!.Resources["RecordTemplate"];
                 var items = await api.MyBookingsAsync(request.Token);
                 var payments = items.Length > 0 ? await LoadPaymentsAsync(request.Token) : [];
@@ -394,6 +406,7 @@ internal sealed partial class HomePage : ContentPage
             }
             else if (activeView == HomeView.Orders)
             {
+                list.ItemsLayout = new LinearItemsLayout(ItemsLayoutOrientation.Vertical);
                 list.ItemTemplate = (DataTemplate)Application.Current!.Resources["RecordTemplate"];
                 var items = await api.MyOrdersAsync(request.Token);
                 var payments = items.Length > 0 ? await LoadPaymentsAsync(request.Token) : [];
@@ -444,6 +457,7 @@ internal sealed partial class HomePage : ContentPage
         current.PageCount = Math.Max(1, (total + pageSize - 1) / pageSize);
         UpdateHeader();
 
+        list.ItemsLayout = new GridItemsLayout(2, ItemsLayoutOrientation.Vertical) { HorizontalItemSpacing = 8, VerticalItemSpacing = 4 };
         list.ItemTemplate = (DataTemplate)Resources["CatalogTemplate"];
         list.ItemsSource = items.Select(render).ToArray();
         var countLabel = total == 1 ? noun : noun + "s";
@@ -455,7 +469,7 @@ internal sealed partial class HomePage : ContentPage
         item.Nombre, ConDistancia(item.Negocio, item.DistanciaMetros), Ui.Price(item.Precio), $"{item.DuracionMinutos} min · { (item.AdmiteDomicilio ? "Puede atender a domicilio" : "Atención en sede") }",
         new CardAction("Ver horarios", async () => {
             if (navigating) return; navigating = true;
-            try { await Navigation.PushAsync(new ServicePage(api, item, ShowBookingAfterRequestAsync)); }
+            try { preserveCatalogOnReturn = true; await Navigation.PushAsync(new ServicePage(api, item, ShowBookingAfterRequestAsync, OpenServiceSearchAsync)); }
             finally { navigating = false; }
         }, $"Ver horarios de {item.Nombre}")) { Photo = api.ApiImage("servicios", item.ServicioId) };
 
@@ -478,9 +492,30 @@ internal sealed partial class HomePage : ContentPage
         navigating = true;
         try
         {
-            await Navigation.PushAsync(new ProductDetailPage(api, item, cart, ShowOrdersAfterCheckoutAsync));
+            preserveCatalogOnReturn = true;
+            await Navigation.PushAsync(new ProductDetailPage(api, item, cart, ShowOrdersAfterCheckoutAsync, OpenProductSearchAsync));
         }
         finally { navigating = false; }
+    }
+
+    private async Task OpenProductSearchAsync()
+    {
+        while (Navigation.NavigationStack.LastOrDefault() != this)
+            await Navigation.PopAsync(animated: false);
+        section = MainSection.Home;
+        SelectView(HomeView.Products);
+        UpdateHeader();
+        query.Focus();
+    }
+
+    private async Task OpenServiceSearchAsync()
+    {
+        while (Navigation.NavigationStack.LastOrDefault() != this)
+            await Navigation.PopAsync(animated: false);
+        section = MainSection.Home;
+        SelectView(HomeView.Services);
+        UpdateHeader();
+        query.Focus();
     }
 
     private async Task<PaymentItem[]?> LoadPaymentsAsync(CancellationToken ct)

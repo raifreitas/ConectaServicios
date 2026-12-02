@@ -1,0 +1,7 @@
+<Project>
+  <!-- Keep generated Android Java paths below the Windows MAX_PATH limit. -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)..\..\obj\app\</BaseIntermediateOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj\**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

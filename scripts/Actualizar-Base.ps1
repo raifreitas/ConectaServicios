@@ -40,7 +40,7 @@ SELECT @archivo AS Respaldo;
     if ($LASTEXITCODE -ne 0) { throw 'Falló el respaldo o su verificación; no se aplica la migración.' }
 }
 $databaseFolder=Join-Path (Split-Path $PSScriptRoot -Parent) 'database'
-foreach ($migration in @('005_ciclo_completo.sql','007_cuenta_hash_no_vacio.sql','008_empleados_negocio.sql','009_entrega_productos.sql','010_imagenes.sql','014_imagen_negocio.sql')) {
+foreach ($migration in @('005_ciclo_completo.sql','007_cuenta_hash_no_vacio.sql','008_empleados_negocio.sql','009_entrega_productos.sql','010_imagenes.sql','014_imagen_negocio.sql','016_notificaciones_compra.sql','017_aceptaciones_cuenta.sql')) {
     & $sqlcmd @options -d $Nombre -i (Join-Path $databaseFolder $migration)
     if ($LASTEXITCODE -ne 0) { throw "Falló $migration. Revise el mensaje de SQL Server." }
 }

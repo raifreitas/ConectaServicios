@@ -11,7 +11,7 @@ internal sealed class PagosServicio(ReservasDb db)
         var metodo = datos.MetodoPago?.Trim().ToUpperInvariant();
         if ((datos.ReservaId is null) == (datos.ReservaProductoId is null) || datos.ReservaId is <= 0 || datos.ReservaProductoId is <= 0
             || datos.ClaveOperacion == Guid.Empty || metodo is not ("TARJETA" or "YAPE" or "PLIN" or "TRANSFERENCIA")) return Results.BadRequest();
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         var origen = await Pagos.Origen(db, datos.ReservaId, datos.ReservaProductoId, ct);
         if (origen is null || origen.ClienteId != cuenta) return Results.NotFound();
         var anterior = await db.Database.SqlQuery<int>($"SELECT PagoId AS Value FROM dbo.Pago WHERE ClaveOperacion={datos.ClaveOperacion}").SingleOrDefaultAsync(ct);
@@ -47,7 +47,7 @@ internal sealed class PagosServicio(ReservasDb db)
             _ => null
         };
         if (resultado is null) return Results.Problem("Usa uno de los números de tarjeta de prueba indicados en el simulador.", statusCode: 400);
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         var pago = await Pagos.Buscar(db, id, ct);
         if (pago is null || !pago.Simulado) return Results.NotFound();
         var origen = await Pagos.Origen(db, pago.ReservaId, pago.ReservaProductoId, ct);
@@ -56,13 +56,47 @@ internal sealed class PagosServicio(ReservasDb db)
         if (evento is not null) return evento.PagoId == id && evento.Resultado == resultado ? Results.Ok(await Pagos.Buscar(db, id, ct)) : Results.Conflict();
         pago = (await Pagos.Buscar(db, id, ct))!;
         if (pago.Estado != "PENDIENTE" || !Pagable(origen)) return Results.Conflict();
+        if (resultado == "APROBADO" && pago.ReservaProductoId is int pedidoId)
+        {
+            var lineas = await db.Database.SqlQuery<StockPagoLinea>($"""
+                SELECT d.ProductoId,d.Cantidad FROM dbo.DetalleReservaProducto d
+                WHERE d.ReservaProductoId={pedidoId} AND d.StockDescontado=0 ORDER BY d.ProductoId
+                """).ToListAsync(ct);
+            foreach (var linea in lineas)
+            {
+                var actualizadas = await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    UPDATE dbo.Producto SET StockDisponible=StockDisponible-{linea.Cantidad}
+                    WHERE ProductoId={linea.ProductoId} AND ControlaStock=1 AND StockDisponible>={linea.Cantidad};
+                    """, ct);
+                var controla = await db.Database.SqlQuery<int>($"""
+                    SELECT CONVERT(int,ControlaStock) AS Value FROM dbo.Producto WHERE ProductoId={linea.ProductoId}
+                    """).SingleAsync(ct);
+                if (controla == 1 && actualizadas != 1)
+                    return Results.Problem("Stock insuficiente al confirmar el pago. Actualiza el pedido.", statusCode: 409);
+            }
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE d SET StockDescontado=p.ControlaStock
+                FROM dbo.DetalleReservaProducto d JOIN dbo.Producto p ON p.ProductoId=d.ProductoId
+                WHERE d.ReservaProductoId={pedidoId} AND d.StockDescontado=0;
+                """, ct);
+        }
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE dbo.Pago SET Estado={resultado},ReferenciaPasarela={"SIM-" + datos.EventoId.ToString("N")},FechaEstadoUtc=SYSUTCDATETIME() WHERE PagoId={id};
             INSERT dbo.EventoPago(EventoId,PagoId,Resultado,CuentaId) VALUES ({datos.EventoId},{id},{resultado},{cuenta});
             """, ct);
+        if (resultado == "APROBADO" && pago.ReservaProductoId is int productoPedidoId)
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT dbo.NotificacionCompra(PagoId,CuentaId,Titulo,Mensaje)
+                SELECT {id},destino.CuentaId,N'Nuevo pedido pagado',
+                    CONCAT(N'El pedido #',{productoPedidoId},N' recibió un pago de S/ ',CONVERT(nvarchar(40),{pago.Monto}),N'.')
+                FROM (SELECT rp.ClienteId AS CuentaId FROM dbo.ReservaProducto rp WHERE rp.ReservaProductoId={productoPedidoId}
+                      UNION SELECT n.PrestadorId FROM dbo.ReservaProducto rp JOIN dbo.Negocio n ON n.NegocioId=rp.NegocioId
+                      WHERE rp.ReservaProductoId={productoPedidoId}) destino;
+                """, ct);
         await tx.CommitAsync(ct);
         return Results.Ok(await Pagos.Buscar(db, id, ct));
     }
+    private sealed record StockPagoLinea(int ProductoId, int Cantidad);
 
     internal async Task<IResult> Reembolsar(int id, SolicitarReembolso datos, int cuenta, CancellationToken ct)
     {

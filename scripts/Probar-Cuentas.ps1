@@ -88,6 +88,10 @@ try {
     }
     Check $true 'Las rutas privadas exigen autenticación (401).'
 
+    $sinAceptarCorreo = [Guid]::NewGuid().ToString('N') + '@example.invalid'
+    $null = Read (Send $clients[0] POST '/api/auth/registro' @{correo=$sinAceptarCorreo;contrasena='PruebaLocal123!';nombres='Sin';apellidoPaterno='Aceptar'}) 400
+    Check ((Sql "SELECT COUNT(*) FROM dbo.Cuenta WHERE Correo='$sinAceptarCorreo'") -eq '0') 'El registro sin términos ni privacidad no crea cuenta.'
+
     $credentials = @()
     $profiles = @()
     foreach ($client in $clients) {
@@ -95,12 +99,13 @@ try {
         $password = [Guid]::NewGuid().ToString('N') + 'aB!7'
         $credentials += @{ correo=$email; contrasena=$password }
         $session = Read (Send $client POST '/api/auth/registro' @{
-            correo=$email; contrasena=$password; nombres='Prueba'; apellidoPaterno='Cuentas'; esAdministrador=$true
+            correo=$email; contrasena=$password; nombres='Prueba'; apellidoPaterno='Cuentas'; esAdministrador=$true; aceptaTerminos=$true; aceptaPrivacidad=$true
         }) 200
         $client.DefaultRequestHeaders.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$session.accessToken)
         $profiles += Read (Send $client GET '/api/cuenta') 200
     }
     Check ($profiles[0].esCliente -and !$profiles[0].esAdministrador -and !$profiles[0].esPrestador) 'Registro crea cliente sin permitir autoasignar privilegios.'
+    Check ((Sql "SELECT COUNT(*) FROM dbo.AceptacionCuenta WHERE CuentaId=$($profiles[0].cuentaId) AND Tipo LIKE 'CLIENTE_%'") -eq '2') 'El alta de cliente guarda dos aceptaciones con fecha y versión.'
     Check (!$profiles[0].PSObject.Properties['contrasenaHash']) 'La consulta del perfil excluye el hash de contraseña.'
     $null = Read (Send $clients[0] GET '/api/cuenta/prestador') 403
     $null = Read (Send $clients[0] GET '/api/administracion/administradores') 403
@@ -126,11 +131,14 @@ try {
     $null = Read (Send $clients[0] POST '/api/auth/login' $credentials[0]) 200
     Check $true 'Validación de perfil, correo duplicado y login con correo actualizado.'
 
-    $independent = @{ tipoPrestador='INDEPENDIENTE'; tipoDocumento='DNI'; numeroDocumento='11112222' }
-    $company = @{ tipoPrestador='EMPRESA'; ruc='20000000099'; razonSocial='Empresa de prueba' }
+    $independent = @{ tipoPrestador='INDEPENDIENTE'; tipoDocumento='DNI'; numeroDocumento='11112222'; aceptaCondicionesVendedor=$true; aceptaPublicacion=$true; aceptaPedidos=$true }
+    $company = @{ tipoPrestador='EMPRESA'; ruc='20000000099'; razonSocial='Empresa de prueba'; aceptaCondicionesVendedor=$true; aceptaPublicacion=$true; aceptaPedidos=$true }
+    $null = Read (Send $clients[0] POST '/api/cuenta/prestador' @{tipoPrestador='INDEPENDIENTE';tipoDocumento='DNI';numeroDocumento='11112222'}) 400
+    Check ((Sql "SELECT COUNT(*) FROM dbo.Prestador WHERE CuentaId=$($profiles[0].cuentaId)") -eq '0') 'Sin las tres aceptaciones no se activa el vendedor.'
     $null = Read (Send $clients[0] POST '/api/cuenta/prestador' @{tipoPrestador='EMPRESA'}) 400
     $null = Read (Send $clients[0] POST '/api/cuenta/prestador' @{tipoPrestador='INDEPENDIENTE';tipoDocumento='DNI';numeroDocumento='abc'}) 400
     $provider = Read (Send $clients[0] POST '/api/cuenta/prestador' $independent) 201
+    Check ((Sql "SELECT COUNT(*) FROM dbo.AceptacionCuenta WHERE CuentaId=$($profiles[0].cuentaId) AND Tipo LIKE 'VENDEDOR_%'") -eq '3') 'El alta de vendedor guarda tres aceptaciones con fecha y versión.'
     $null = Read (Send $clients[0] GET '/api/cuenta/prestador') 200
     $combined = Read (Send $clients[0] GET '/api/cuenta') 200
     Check ($combined.esCliente -and $combined.esPrestador -and $provider.cuentaId -eq $combined.cuentaId) 'Una misma cuenta actúa como cliente y prestador con el token existente.'
@@ -211,7 +219,7 @@ try {
     Check $true 'Cuenta suspendida pierde acceso y no puede recibir permisos administrativos.'
 
     # Ambas solicitudes compiten por el mismo documento en cuentas distintas.
-    $duplicate = '{"tipoPrestador":"INDEPENDIENTE","tipoDocumento":"DNI","numeroDocumento":"77778888"}'
+    $duplicate = '{"tipoPrestador":"INDEPENDIENTE","tipoDocumento":"DNI","numeroDocumento":"77778888","aceptaCondicionesVendedor":true,"aceptaPublicacion":true,"aceptaPedidos":true}'
     $content1 = [Net.Http.StringContent]::new($duplicate, [Text.Encoding]::UTF8, 'application/json')
     $content2 = [Net.Http.StringContent]::new($duplicate, [Text.Encoding]::UTF8, 'application/json')
     try {

@@ -7,14 +7,15 @@ internal static class Ui
 {
     private static bool Dark => Application.Current?.RequestedTheme == AppTheme.Dark;
     private static Color Theme(string light, string dark) => Color.FromArgb(Dark ? dark : light);
-    internal static Color Ink => Theme("#352620", "#FFF8F1");
-    internal static Color Teal => Theme("#C5482D", "#FFB29B");
-    internal static Color Muted => Theme("#70584B", "#D9C5BA");
-    internal static Color Paper => Theme("#FFF8F1", "#1B1716");
-    internal static Color Surface => Theme("#FFFFFF", "#2A2423");
-    internal static Color OnPrimary => Theme("#FFFFFF", "#2A1C1A");
-    internal static Color Mint => Theme("#FFE4D4", "#3C2925");
-    internal static Color Line => Theme("#EAD7C8", "#66514B");
+    internal static Color Ink => Theme("#30251F", "#FAFAF7");
+    internal static Color Teal => Theme("#08776F", "#79DBCC");
+    internal static Color Muted => Theme("#5A615E", "#CADBD5");
+    internal static Color Paper => Theme("#FAFAF7", "#142421");
+    internal static Color Surface => Theme("#FFFFFF", "#20332E");
+    internal static Color OnPrimary => Theme("#FFFFFF", "#12332D");
+    internal static Color Mint => Theme("#DDF7F2", "#29483F");
+    internal static Color Header => Theme("#22C9B5", "#29483F");
+    internal static Color Line => Theme("#D7E5E0", "#466158");
     internal static Color Error => Theme("#B42332", "#FF8F97");
     internal static Color Success => Theme("#176B42", "#71D6A0");
     internal static Color Pending => Theme("#8A5700", "#F2C66D");
@@ -22,6 +23,12 @@ internal static class Ui
     private static readonly CultureInfo Spanish = CultureInfo.GetCultureInfo("es-PE");
     private static readonly TimeZoneInfo Lima = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time");
     internal static string Price(decimal value) => "S/ " + value.ToString("N2", Spanish);
+    internal static string DisplayText(string value)
+    {
+        if (!value.Contains('Ã') && !value.Contains('Â')) return value;
+        var decoded = System.Text.Encoding.UTF8.GetString(System.Text.Encoding.Latin1.GetBytes(value));
+        return decoded.Contains('\uFFFD') ? value : decoded;
+    }
     internal static string Distance(double value) => value < 1000 ? value.ToString("N0", Spanish) + " m"
         : (value / 1000).ToString("N1", Spanish) + " km";
     internal static string Day(DateTimeOffset value) =>

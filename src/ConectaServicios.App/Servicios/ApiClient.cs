@@ -10,7 +10,8 @@ public sealed record ServiceItem(int ServicioId, int NegocioId, int CategoriaId,
     string Negocio, string Categoria, decimal Precio, int DuracionMinutos, bool AdmiteDomicilio, double? DistanciaMetros = null);
 public sealed record ServicePageResult(ServiceItem[] Items, int Total, int Pagina, int TamanoPagina);
 public sealed record ProductItem(int ProductoId, int NegocioId, int CategoriaId, string Nombre, string? Descripcion,
-    decimal Precio, bool ControlaStock, int? StockDisponible, bool Activo, double? DistanciaMetros = null)
+    decimal Precio, bool ControlaStock, int? StockDisponible, bool Activo, double? DistanciaMetros = null,
+    string? Negocio = null, string? Categoria = null, string? TelefonoWhatsApp = null, int Ventas = 0, int VentasNegocio = 0)
 {
     internal int MaximumOrderQuantity => ControlaStock ? Math.Clamp(StockDisponible ?? 0, 0, 10000) : 10000;
 }
@@ -25,6 +26,7 @@ internal sealed record PaymentItem(int PagoId, int? ReservaId, int? ReservaProdu
     string MetodoPago, string Estado, string? ReferenciaPasarela, bool Simulado);
 internal sealed record PaymentRequest(int? ReservaId, int? ReservaProductoId, string MetodoPago, Guid ClaveOperacion);
 internal sealed record PaymentEvent(Guid EventoId, string NumeroTarjeta);
+internal sealed record PurchaseNotification(int NotificacionId, int PagoId, string Titulo, string Mensaje, DateTime FechaUtc, bool Leida);
 public sealed record Slot(int TurnoId, string Profesional, string Sede, string Direccion, DateTimeOffset InicioUtc, DateTimeOffset FinUtc, string Estado);
 public sealed record Booking(int ReservaId, string Servicio, string Profesional, string Sede, DateTimeOffset InicioUtc, decimal PrecioAcordado, string Estado)
 {
@@ -117,10 +119,11 @@ public sealed partial class ApiClient
     }
 
     public async Task AuthenticateAsync(string correo, string contrasena, string? nombres = null,
-        string? apellidoPaterno = null, string? apellidoMaterno = null)
+        string? apellidoPaterno = null, string? apellidoMaterno = null,
+        bool aceptaTerminos = false, bool aceptaPrivacidad = false)
     {
         bool register = nombres != null;
-        var credentials = register ? (object)new { correo, contrasena, nombres, apellidoPaterno, apellidoMaterno }
+        var credentials = register ? (object)new { correo, contrasena, nombres, apellidoPaterno, apellidoMaterno, aceptaTerminos, aceptaPrivacidad }
                                    : new { correo, contrasena };
         var session = await RequestAsync<Session>(HttpMethod.Post, register ? "api/auth/registro" : "api/auth/login", credentials);
         if (string.IsNullOrWhiteSpace(session.AccessToken) || session.ExpiresIn <= 0)
@@ -137,6 +140,10 @@ public sealed partial class ApiClient
     public Task<ProductPageResult> SearchProductsAsync(string query, int page, CancellationToken ct, Location? ubicacion = null) =>
         RequestAsync<ProductPageResult>(HttpMethod.Get,
             "api/productos?buscar=" + Uri.EscapeDataString(query) + $"&pagina={page}" + LocationQuery(ubicacion), authenticated: SignedIn, ct: ct);
+
+    public Task<ProductPageResult> ProductsByBusinessAsync(int businessId, CancellationToken ct, int page = 1) =>
+        RequestAsync<ProductPageResult>(HttpMethod.Get,
+            $"api/productos?negocioId={businessId}&pagina={page}", authenticated: SignedIn, ct: ct);
 
     public Task<Slot[]> SlotsAsync(int serviceId, CancellationToken ct) =>
         RequestAsync<Slot[]>(HttpMethod.Get, $"api/servicios/{serviceId}/agenda", authenticated: SignedIn, ct: ct);
@@ -155,6 +162,9 @@ public sealed partial class ApiClient
 
     internal Task<PaymentItem[]> PaymentsAsync(CancellationToken ct = default) =>
         RequestAsync<PaymentItem[]>(HttpMethod.Get, "api/pagos", authenticated: true, ct: ct);
+
+    internal Task<PurchaseNotification[]> NotificationsAsync(CancellationToken ct = default) =>
+        RequestAsync<PurchaseNotification[]>(HttpMethod.Get, "api/notificaciones", authenticated: true, ct: ct);
 
     internal Task<PaymentItem> PaymentAsync(int id, CancellationToken ct = default) =>
         RequestAsync<PaymentItem>(HttpMethod.Get, $"api/pagos/{id}", authenticated: true, ct: ct);

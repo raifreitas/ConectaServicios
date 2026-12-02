@@ -1,6 +1,6 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.EmitirComprobantePage" x:ClassModifier="internal" Title="Emitir comprobante" NavigationPage.HasBackButton="False">
 <Grid RowDefinitions="Auto,*">
- <VerticalStackLayout Padding="20,10" BackgroundColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}"><Label Text="SIMULACIÓN LOCAL — SIN VALIDEZ TRIBUTARIA" TextColor="{AppThemeBinding Light=White, Dark=#2A1C1A}" FontAttributes="Bold"/></VerticalStackLayout>
+ <VerticalStackLayout Padding="20,10" BackgroundColor="{AppThemeBinding Light=#08776F, Dark=#79DBCC}"><Label Text="SIMULACIÓN LOCAL — SIN VALIDEZ TRIBUTARIA" TextColor="{AppThemeBinding Light=White, Dark=#12332D}" FontAttributes="Bold"/></VerticalStackLayout>
  <ScrollView Grid.Row="1"><VerticalStackLayout Padding="20,14" Spacing="9" MaximumWidthRequest="570">
   <Label x:Name="originTitle" FontSize="20"/><Label x:Name="amount" FontSize="19"/>
   <Label Text="Tipo de comprobante"/><Picker x:Name="receiptType" Title="Tipo de comprobante"/>

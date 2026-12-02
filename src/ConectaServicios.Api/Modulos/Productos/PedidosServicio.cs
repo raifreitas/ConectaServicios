@@ -93,10 +93,8 @@ internal sealed class PedidosServicio(ReservasDb db)
             total += producto.Precio * linea.Cantidad;
             if (total > Servicios.PrecioMaximo) return Results.Problem("El total excede el monto admitido.", statusCode: 400);
             await db.Database.ExecuteSqlInterpolatedAsync($"""
-                UPDATE dbo.Producto SET StockDisponible=StockDisponible-{linea.Cantidad}
-                    WHERE ProductoId={linea.ProductoId} AND ControlaStock=1;
                 INSERT dbo.DetalleReservaProducto(ReservaProductoId,ProductoId,Cantidad,PrecioUnitario,StockDescontado)
-                    VALUES ({id},{linea.ProductoId},{linea.Cantidad},{producto.Precio},{producto.ControlaStock});
+                    VALUES ({id},{linea.ProductoId},{linea.Cantidad},{producto.Precio},0);
                 """, ct);
         }
         await db.Database.ExecuteSqlInterpolatedAsync($"""
@@ -140,6 +138,10 @@ internal sealed class PedidosServicio(ReservasDb db)
         var propio = await AccesoNegocio.Puede(db, pedido.NegocioId, cuenta, AccesoNegocio.Pedidos, ct);
         if (!propio && pedido.ClienteId != cuenta) return Results.NotFound();
         if (!propio && estado == "ENTREGADA") return Results.Forbid();
+        if (estado == "ENTREGADA" && !await db.Database.SqlQuery<int>($"""
+            SELECT 1 AS Value FROM dbo.Pago WHERE ReservaProductoId={id} AND Estado='APROBADO'
+            """).AnyAsync(ct))
+            return Results.Problem("El pedido debe estar pagado antes de marcar la entrega.", statusCode: 409);
         if (pedido.Estado == estado) return Results.Ok(pedido);
         if (pedido.Estado != "RESERVADA" || !pedido.Version.SequenceEqual(datos.Version))
             return Results.Problem("La reserva cambió o ya es final.", statusCode: 409);

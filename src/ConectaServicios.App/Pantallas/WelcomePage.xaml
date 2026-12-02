@@ -1,9 +1,13 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.WelcomePage" x:ClassModifier="internal" Title="Bienvenido" NavigationPage.HasNavigationBar="False">
-<Grid Padding="24"><VerticalStackLayout Spacing="18" VerticalOptions="Center" MaximumWidthRequest="440">
- <Image Source="conecta_logo.png" WidthRequest="104" HeightRequest="104" HorizontalOptions="Center" SemanticProperties.Description="Logo de ConectaServicios"/>
- <Label Text="ConectaServicios" Style="{StaticResource Heading}" HorizontalTextAlignment="Center"/>
- <Label Text="Servicios y productos en Iquitos" FontSize="20" HorizontalTextAlignment="Center"/>
- <Button x:Name="login" Text="Ingresar"/><Button x:Name="register" Text="Crear cuenta" Style="{StaticResource Secondary}"/>
- <Button x:Name="explore" Text="Explorar catálogo" Style="{StaticResource Secondary}"/><Label x:Name="message" IsVisible="False"/>
-</VerticalStackLayout></Grid>
+<Grid Padding="22" RowDefinitions="*,Auto,*" BackgroundColor="{AppThemeBinding Light=#FAFAF7, Dark=#142421}">
+ <VerticalStackLayout Grid.Row="1" Spacing="22" MaximumWidthRequest="500" HorizontalOptions="Fill">
+  <Image Source="conecta_logo.png" WidthRequest="88" HeightRequest="88" HorizontalOptions="Center" SemanticProperties.Description="Logo de ConectaServicios"/>
+  <Label Text="ConectaServicios" Style="{StaticResource Heading}" HorizontalTextAlignment="Center"/>
+  <Label Text="Servicios y productos en Iquitos" FontSize="18" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light=#5A615E, Dark=#CADBD5}" Margin="0,0,0,12"/>
+  <Button x:Name="explore" Text="Explorar catálogo" MinimumHeightRequest="52"/>
+  <Grid ColumnDefinitions="*,*" ColumnSpacing="10"><Button x:Name="login" Text="Ingresar" Style="{StaticResource Secondary}"/><Button x:Name="register" Grid.Column="1" Text="Crear cuenta" Style="{StaticResource Secondary}"/></Grid>
+  <Button x:Name="registerSeller" Text="Crear cuenta de vendedor" Style="{StaticResource Secondary}"/>
+  <Label x:Name="message" IsVisible="False"/>
+ </VerticalStackLayout>
+</Grid>
 </ContentPage>

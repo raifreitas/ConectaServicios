@@ -85,7 +85,7 @@ try {
         $email = [Guid]::NewGuid().ToString('N') + '@example.invalid'
         $password = [Guid]::NewGuid().ToString('N') + 'aB!7'
         $credentials += @{ correo = $email; contrasena = $password }
-        $response = (Send-Json $client '/api/auth/registro' @{ correo=$email; contrasena=$password; nombres='Prueba'; apellidoPaterno='Agenda' }).Result
+        $response = (Send-Json $client '/api/auth/registro' @{ correo=$email; contrasena=$password; nombres='Prueba'; apellidoPaterno='Agenda'; aceptaTerminos=$true; aceptaPrivacidad=$true }).Result
         $token = Read-Response $response @(200,201)
         if (!$token.accessToken) { throw 'El registro no devolvió una sesión.' }
         $client.DefaultRequestHeaders.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $token.accessToken)

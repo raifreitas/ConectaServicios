@@ -3,7 +3,7 @@
   <Label Text="{Binding Title}" Style="{StaticResource Heading}"/><Label Text="{Binding Description}"/>
   <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Fields}" IsEnabled="{Binding CanSave}"><BindableLayout.ItemTemplate><DataTemplate x:DataType="local:FormField">
    <VerticalStackLayout Spacing="3"><Label Text="{Binding Label}" FontAttributes="Bold"/>
-    <Label Text="{Binding Hint}" FontSize="13" TextColor="{AppThemeBinding Light=#70584B, Dark=#D9C5BA}"/>
+    <Label Text="{Binding Hint}" FontSize="13" TextColor="{AppThemeBinding Light=#5A615E, Dark=#CADBD5}"/>
     <Entry Text="{Binding Text}" IsVisible="{Binding IsText}" Keyboard="{Binding Keyboard}" SemanticProperties.Description="{Binding Label}"/>
     <Picker ItemsSource="{Binding Choices}" ItemDisplayBinding="{Binding Label, x:DataType=local:Choice}" SelectedItem="{Binding Selected}" Title="Selecciona una opción" IsVisible="{Binding IsChoice}" SemanticProperties.Description="{Binding Label}"/>
     <Switch IsToggled="{Binding Checked}" IsVisible="{Binding IsBoolean}" SemanticProperties.Description="{Binding Label}"/>

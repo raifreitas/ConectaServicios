@@ -1,7 +1,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.AccountPage" x:ClassModifier="internal" Title="Mi cuenta" >
 <ScrollView><VerticalStackLayout Padding="24,28" Spacing="14" MaximumWidthRequest="520">
  <Image Source="conecta_logo.png" WidthRequest="72" HeightRequest="72" HorizontalOptions="Start" SemanticProperties.Description="Logo de ConectaServicios"/>
- <Label Text="ConectaServicios" TextColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}"/><Label x:Name="title" Style="{StaticResource Heading}"/>
+ <Label Text="ConectaServicios" TextColor="{AppThemeBinding Light=#08776F, Dark=#79DBCC}"/><Label x:Name="title" Style="{StaticResource Heading}"/>
  <VerticalStackLayout x:Name="registration" Spacing="11">
   <Label Text="Nombres"/><Entry x:Name="names" MaxLength="100" SemanticProperties.Description="Nombres"/>
   <Label Text="Apellido paterno"/><Entry x:Name="surname" MaxLength="60" SemanticProperties.Description="Apellido paterno"/>
@@ -9,6 +9,13 @@
  </VerticalStackLayout>
  <Label Text="Correo electrónico"/><Entry x:Name="email" Keyboard="Email" MaxLength="254" SemanticProperties.Description="Correo electrónico"/>
  <Label Text="Contraseña"/><Entry x:Name="password" IsPassword="True" MaxLength="128" SemanticProperties.Description="Contraseña"/>
+ <VerticalStackLayout x:Name="clientAcceptances" Spacing="8" IsVisible="False">
+  <Label Text="Antes de crear tu cuenta" FontAttributes="Bold"/>
+  <Label Text="Términos y condiciones: usa la cuenta para reservar servicios y comprar productos con información verídica. Los pagos de esta demostración son simulados."/>
+  <HorizontalStackLayout Spacing="8"><CheckBox x:Name="terms"/><Label Text="Acepto los términos y condiciones" VerticalOptions="Center"/></HorizontalStackLayout>
+  <Label Text="Privacidad: tus datos de cuenta, direcciones y pedidos se usan para prestar el servicio y se muestran solo a las partes autorizadas."/>
+  <HorizontalStackLayout Spacing="8"><CheckBox x:Name="privacy"/><Label Text="Acepto el aviso de privacidad" VerticalOptions="Center"/></HorizontalStackLayout>
+ </VerticalStackLayout>
  <Label x:Name="message" IsVisible="False"/><FlexLayout Wrap="Wrap"><Button x:Name="submit" Text="Ingresar" Margin="0,0,8,8"/><Button x:Name="switchMode" Text="Crear una cuenta" Style="{StaticResource Secondary}"/></FlexLayout>
  <Button x:Name="back" Text="Volver" Style="{StaticResource Secondary}"/>
 </VerticalStackLayout></ScrollView>

@@ -48,6 +48,28 @@ internal sealed partial class GestionApp(ApiClient api, INavigation navigation)
         if (profile.EsAdministrador) cards.Add(Link("Administración", "Categorías y administradores", Administration));
         return cards.ToArray();
     }));
+    internal async Task OpenSellerAsync()
+    {
+        var profile = await api.AccountAsync(default);
+        var owned = profile.EsPrestador ? Rows(await api.ReadAsync("api/negocios")) : [];
+        var collaborations = Rows(await api.ReadAsync("api/cuenta/negocios-colaborador"));
+        if (owned.Length == 1 && collaborations.Length == 0)
+        {
+            await BusinessMenu(Id(owned[0], "negocioId"), true);
+            return;
+        }
+        if (owned.Length == 0 && collaborations.Length == 1)
+        {
+            await BusinessMenu(Id(collaborations[0], "negocioId"), false, collaborations[0]);
+            return;
+        }
+        var rows = owned.Select(b => Link(S(b,"nombreComercial"), "Titular · " + S(b,"estado"),
+            () => BusinessMenu(Id(b,"negocioId"),true)))
+            .Concat(collaborations.Select(b => Link(S(b,"nombreComercial"), "Equipo · " + S(b,"rol"),
+                () => BusinessMenu(Id(b,"negocioId"),false,b)))).ToArray();
+        await Push(new CollectionPage("Panel del vendedor", _ => Task.FromResult(rows),
+            "Elige el negocio que vas a gestionar.", profile.EsPrestador ? [new CardAction("Crear negocio", NewBusiness)] : []));
+    }
     private static CardData Link(string title, string detail, Func<Task> open) => new(title, detail, "", "", new CardAction("Abrir", open));
 
     private async Task Profile()
@@ -61,11 +83,20 @@ internal sealed partial class GestionApp(ApiClient api, INavigation navigation)
     private async Task Provider(bool existing)
     {
         var p = existing ? await api.ReadAsync("api/cuenta/prestador") : null;
-        await Form("Perfil de prestador", [Select("tipoPrestador","Tipo de prestador",Codes("INDEPENDIENTE","EMPRESA"),p,false),
+        var fields = new List<FormField> { Select("tipoPrestador","Tipo de prestador",Codes("INDEPENDIENTE","EMPRESA"),p,false),
             Select("tipoDocumento","Tipo de documento",Codes("DNI","CE","PASAPORTE"),p,false,false),
-            Text("numeroDocumento","Número de documento",p,false), Text("ruc","RUC",p,false), Text("razonSocial","Razón social",p,false)],
-            async body => { await api.SaveAsync("api/cuenta/prestador",body,!existing); }, "La API comprobará los datos requeridos según el tipo de prestador.");
+            Text("numeroDocumento","Número de documento",p,false), Text("ruc","RUC",p,false), Text("razonSocial","Razón social",p,false) };
+        if (!existing)
+        {
+            fields.Add(Toggle("aceptaCondicionesVendedor","Acepto las condiciones de vendedor: publicar datos verídicos y atender los compromisos de mi negocio."));
+            fields.Add(Toggle("aceptaPublicacion","Acepto ser responsable de los precios, descripciones, imágenes y disponibilidad que publique."));
+            fields.Add(Toggle("aceptaPedidos","Acepto gestionar pedidos, reservas, entregas y cancelaciones según el estado registrado en la app."));
+        }
+        await Form(existing ? "Perfil de vendedor" : "Activar perfil de vendedor", fields.ToArray(),
+            async body => { await api.SaveAsync("api/cuenta/prestador",body,!existing); },
+            existing ? "Actualiza tus datos de vendedor." : "Completa tus datos y marca las tres aceptaciones para activar la gestión. Los pagos de la demo son simulados.");
     }
+    internal Task StartSellerRegistrationAsync() => Provider(false);
     private Task Addresses() => List("Mis direcciones", "api/cuenta/direcciones", d => new(S(d,"linea"), $"{S(d,"distrito")} · {S(d,"referencia")}", Yes(d,"predeterminada") ? "Predeterminada" : "", "",
         new CardAction("Editar", () => AddressForm(d)),
         new CardAction("Usar como predeterminada", async () => { await api.SaveAsync($"api/cuenta/direcciones/{Id(d,"direccionId")}/predeterminada",null); await Refresh(); }),
@@ -121,20 +152,21 @@ internal sealed partial class GestionApp(ApiClient api, INavigation navigation)
     {
         var name = owner ? S(await api.ReadAsync($"api/negocios/{businessId}"),"nombreComercial") : S(collaboration,"nombreComercial");
         var entries = new List<(string,string,Func<Task>)>();
+        if (owner || collaboration is not null && Yes(collaboration,"gestionaPedidos")) entries.Add(("Pedidos","Consultar, entregar y cancelar",() => BusinessOrders(businessId)));
         if (owner)
         {
+            entries.Add(("Productos","Publicar, editar y revisar existencias",() => Catalog(businessId,true)));
+            entries.Add(("Notificaciones","Avisos de compras pagadas",() => Push(new NotificationsPage(api))));
             entries.Add(("Datos del negocio","Nombre, descripción y estado",() => EditBusiness(businessId)));
             entries.Add(("Sedes","Direcciones comerciales y ubicación",() => Sites(businessId)));
             entries.Add(("Servicios","Publicar, editar y desactivar",() => Catalog(businessId,false)));
-            entries.Add(("Productos","Catálogo y existencias",() => Catalog(businessId,true)));
             entries.Add(("Profesionales","Personas y servicios asignados",() => Professionals(businessId)));
             entries.Add(("Equipo","Acceso de empleados por rol",() => Employees(businessId)));
             entries.Add(("Pagos y reembolsos","Consulta y simulación local",() => Payments()));
         }
         if (owner || collaboration is not null && Yes(collaboration,"gestionaAgenda")) entries.Add(("Agenda","Horarios, turnos y bloqueos",() => Agenda(businessId)));
         if (owner || collaboration is not null && Yes(collaboration,"gestionaReservas")) entries.Add(("Reservas","Confirmar, rechazar, cancelar y registrar atención",() => BusinessBookings(businessId)));
-        if (owner || collaboration is not null && Yes(collaboration,"gestionaPedidos")) entries.Add(("Pedidos","Consultar, entregar y cancelar",() => BusinessOrders(businessId)));
-        await Menu(name,entries.ToArray());
+        await Menu($"Panel del vendedor · {name}",entries.ToArray());
     }
     private async Task EditBusiness(int id)
     {

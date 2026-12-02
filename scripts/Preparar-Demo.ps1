@@ -48,5 +48,7 @@ Invoke-Script '008_empleados_negocio.sql'
 Invoke-Script '009_entrega_productos.sql'
 Invoke-Script '010_imagenes.sql'
 Invoke-Script '014_imagen_negocio.sql'
+Invoke-Script '016_notificaciones_compra.sql'
+Invoke-Script '017_aceptaciones_cuenta.sql'
 Invoke-Script '003_demo.sql'
 Write-Host "Demo disponible en $Servidor, base $Nombre."

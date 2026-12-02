@@ -16,11 +16,14 @@ internal sealed class AutenticacionServicio(ReservasDb db, IPasswordHasher<Cuent
         CorreoInvalido,
         ContrasenaInvalida,
         NombresInvalidos,
-        CorreoDuplicado
+        CorreoDuplicado,
+        AceptacionesFaltantes
     }
 
     internal async Task<(Sesion? Sesion, FalloRegistro? Fallo)> Registrar(Registro datos, CancellationToken ct)
     {
+        if (!datos.AceptaTerminos || !datos.AceptaPrivacidad)
+            return (null, FalloRegistro.AceptacionesFaltantes);
         var correo = datos.Correo?.Trim().ToLowerInvariant();
         if (!DatosPerfil.CorreoValido(correo))
             return (null, FalloRegistro.CorreoInvalido);
@@ -39,10 +42,14 @@ internal sealed class AutenticacionServicio(ReservasDb db, IPasswordHasher<Cuent
         };
         cuenta.ContrasenaHash = hasher.HashPassword(cuenta, datos.Contrasena);
         db.Clientes.Add(new Cliente { Cuenta = cuenta });
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         try
         {
-            // EF guarda la cuenta y su perfil de cliente en una sola transacción.
+            // Cuenta, perfil y aceptaciones se confirman juntos.
             await db.SaveChangesAsync(ct);
+            await Aceptaciones.Registrar(db, cuenta.CuentaId, "CLIENTE_TERMINOS", ct);
+            await Aceptaciones.Registrar(db, cuenta.CuentaId, "CLIENTE_PRIVACIDAD", ct);
+            await tx.CommitAsync(ct);
         }
         catch (DbUpdateException error) when (error.GetBaseException() is SqlException { Number: 2601 or 2627 })
         {

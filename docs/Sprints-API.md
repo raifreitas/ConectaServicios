@@ -1,6 +1,27 @@
 # Plan y seguimiento de la API
 
-Última actualización del seguimiento, 30 de noviembre de 2026.
+Última actualización del seguimiento, 2 de diciembre de 2026.
+
+### Formato del detalle de servicio — 2 de diciembre de 2026 (en ejecución)
+
+- Aclaración del propietario: la comparación entre productos y servicios se refería a **cómo se ven sus fichas**, no a trasladar el carrito o el momento de pago. `ServicePage` adopta la jerarquía visual de producto: foto de 230 px, categoría/nombre/precio, datos esenciales, acción en el contenido, separadores, negocio, descripción y cabecera que pasa de transparente a turquesa al desplazarse. «Elegir horario» lleva a los turnos de la misma página; cada turno conserva profesional, sede y acción Solicitar. La búsqueda superior regresa al catálogo de servicios con el buscador enfocado.
+- Se conserva el flujo de reserva existente: elegir turno exacto y esperar confirmación del prestador. La revisión visual y los toques en ejecución siguen pendientes; una compilación no los valida.
+
+### Registro y menú del vendedor — 2 de diciembre de 2026 (en ejecución)
+
+- El propietario distinguió el alta de cliente del alta de vendedor. La cuenta de cliente requiere aceptar términos y privacidad; activar el perfil de vendedor exige además aceptar condiciones de vendedor, publicación y gestión de pedidos. Se añadió `017_aceptaciones_cuenta.sql` para guardar tipo, versión `2026-12-02` y fecha UTC. La API rechaza las altas sin las casillas y registra perfil y aceptaciones en una misma transacción. Los textos visibles se recopilan en `docs/Condiciones-Demo.md` para esta demo; requieren revisión antes de un uso real.
+- Bienvenida ofrece «Crear cuenta de vendedor» como recorrido de dos pasos: crear cuenta con aceptaciones de cliente y luego completar datos y aceptaciones de vendedor. Dejar el segundo paso mantiene la cuenta cliente. El avatar muestra «Panel del vendedor» solo a titulares o colaboradores; abre el negocio único directamente o permite escoger entre varios. El menú privado prioriza Pedidos, Productos y Notificaciones, seguido de las funciones existentes según permisos. Cliente y vendedor conservan menús separados.
+- Verificación: API y MAUI Windows compilaron con cero errores y advertencias. `Probar-Cuentas.ps1` pasó 24 grupos en una base temporal, incluidos rechazo sin aceptación y persistencia de dos aceptaciones de cliente y tres de vendedor. `Probar-Compra-Simulada.ps1` volvió a pasar tras el cambio de registro. `Actualizar-Base.ps1` respaldó y verificó `ConectaServicios_Demo` (`ConectaServicios_Demo_pre014_20261202_000630_799.bak`) y aplicó 016 y 017; SQL confirmó ambas tablas y DBCC CHECKCONSTRAINTS sin errores. Las cuentas preexistentes no recibieron aceptaciones retroactivas. Pendiente recorrer visualmente el alta de dos pasos y el panel con cuentas de titular, colaborador y cliente.
+
+### Compra, inventario y avisos — 1 de diciembre de 2026 (en ejecución)
+
+- Aclaración posterior del propietario: el pago será **simulado**; como máximo se usará una pasarela falsa. No se requiere cobro real ni credenciales de una pasarela comercial. Se conserva la tarjeta de prueba y el endpoint de simulación existentes.
+- Regla precisada por el propietario: para **productos**, siempre descontar existencias al aprobar el pago; para **servicios**, bloquear el turno desde la solicitud aunque el pago quede pendiente. La regla de stock no se aplica a los turnos de servicio ni cambia su aceptación por el prestador.
+- Nuevo alcance pedido por el propietario: agregar productos al carrito, pagar con tarjeta, descontar inventario al completarse el pago y avisar en la app y por correo. El carrito y la tarjeta **de prueba** ya existían. Se cambió el descuento de stock: el pedido conserva precio y cantidad, pero la aprobación del pago simulado descuenta existencias en la misma transacción y marca `StockDescontado`; un pago sin stock responde 409 y permanece pendiente. La cancelación repone solo las unidades marcadas. Entregar exige pago aprobado.
+- `016_notificaciones_compra.sql` crea avisos persistentes únicos por pago y cuenta. Al aprobar un pedido, se crean avisos para cliente y titular del negocio; `/api/notificaciones` permite ver los propios y marcarlos como leídos. La app ofrece «Notificaciones» en el menú de cuenta. Un servicio de fondo envía los avisos pendientes por SMTP y registra el envío. Configuración requerida en la API: `Correo__Host`, `Correo__Puerto` (587 por defecto), `Correo__Remitente`, `Correo__Usuario`, `Correo__Clave`. Sin esos valores, el aviso queda en la app y pendiente de correo. No almacenar credenciales en el repositorio.
+- La solución de API y MAUI Windows compiló con 0 errores y 0 advertencias. `git diff --check` pasó. SQL Server en `localhost` no respondió en esta sesión, por lo que **no** se aplicó la migración ni se verificó el recorrido funcional, la idempotencia o el envío SMTP. Al retomar: iniciar SQL Server, aplicar `016_notificaciones_compra.sql` con `Actualizar-Base.ps1`, configurar un servidor SMTP de prueba, ejecutar compra pagada/rechazada/sin stock/cancelada y comprobar stock, aviso de ambas cuentas y correo. Este alcance no se marca terminado.
+- Verificación posterior solicitada: `sqlcmd` pudo conectarse a `localhost` fuera del entorno aislado. `scripts/Probar-Compra-Simulada.ps1` creó y eliminó una base temporal marcada como demo, aplicó `016_notificaciones_compra.sql` y pasó siete comprobaciones SQL/API: dos pedidos pendientes conservan una unidad, solo un pago aprobado la descuenta, el segundo pago recibe 409, cliente y vendedor tienen un aviso único, el cliente marca el suyo como leído, un pago rechazado no cambia stock, y la cancelación repetida repone una sola unidad. Sin SMTP configurado, ambos correos permanecen pendientes en SQL. La API compiló con cero errores y advertencias.
+- La regresión integral `Probar-CicloCompleto.ps1` llegó al caso de la última unidad y se detuvo porque todavía exige HTTP 201/409 al **crear** dos pedidos. Ahora ambos deben obtener 201 y competir al **pagar**. Falta actualizar ese test y ejecutar la regresión completa. Tampoco se ha probado un envío SMTP ni la interfaz MAUI en ejecución. La base Demo principal no se modificó.
 
 ## Estado actual
 
@@ -61,7 +82,7 @@ La normalización y el recorrido inicial fueron trabajo previo. La implementaci�
 5. La aceptación conserva el profesional y turno elegidos por el cliente.
 6. Rechazo o cancelación liberan el turno para otra reserva y conservan la reserva anterior y su historial.
 7. El horario del profesional es fijo y cada turno debe coincidir con la duración del servicio.
-8. Reservar productos con stock suficiente es automático y descuenta existencias en la misma transacción que registra la reserva.
+8. En productos, crear un pedido valida la disponibilidad actual sin descontar existencias. La aprobación del pago simulado descuenta stock de forma atómica; si ya no alcanza, el pago no se aprueba. La cancelación repone una vez las unidades efectivamente descontadas. En servicios, la solicitud bloquea provisionalmente el turno antes del pago.
 9. Pagos y comprobantes forman parte del alcance aprobado.
 10. Pruebas y documentación acompañan cada sprint. El último valida el sistema completo.
 
@@ -77,8 +98,8 @@ Los sprints 1 a 10 están implementados y verificados con el alcance acordado. L
 | 4. Profesionales y agenda | Profesional, ProfesionalServicio, Horario y Turno. Profesionales con o sin cuenta, servicios asignados, horarios fijos, vigencias, generación y bloqueo de turnos. | La agenda muestra libres y ocupados. El cliente selecciona un profesional y turno libre. Se protegen los intervalos y las asociaciones entre negocios. |
 | 5. Solicitudes, aceptación y cancelaciones | Reserva, ReservaDomicilio, EstadoReserva e HistorialEstadoReserva. Gestión por prestador, aceptación, rechazo, cancelación, historial y domicilio. Concurrencia con Version. | La solicitud ocupa el turno y el prestador acepta ese mismo turno. Rechazo o cancelación lo liberan. Quedan registrados actor y motivo. Las solicitudes simultáneas no duplican ocupación y el domicilio se guarda atómicamente. |
 | 6. Valoraciones | Valoracion y Reserva. Alta de calificación y comentario, consulta y promedios por servicio o negocio. | El titular registra una valoración de 1 a 5 por reserva atendida. |
-| 7. Productos y reservas con stock | Producto, Categoria y Negocio. Nuevas estructuras de reserva de productos y detalle con cliente, cantidad, precio y estado. Administración del catálogo, stock y cancelación. | La reserva se acepta automáticamente con stock suficiente. El descuento es atómico y no produce existencias negativas. La devolución por cancelación se realiza una sola vez cuando corresponda. |
-| 8. Pagos | Simulación local autorizada, intentos de servicios y productos, eventos autenticados, estados y reembolso explícito. | Las notificaciones de prueba repetidas no duplican efectos. Los intentos son trazables para ambos tipos de reserva. No procesa dinero real. |
+| 7. Productos y pedidos con stock | Producto, Categoria y Negocio. Pedido con cliente, cantidad, precio y estado. Administración del catálogo, stock y cancelación. | Crear el pedido valida stock sin descontarlo. La cancelación repone una sola vez las unidades que sí se descontaron tras un pago aprobado. |
+| 8. Pagos | Simulación local autorizada, intentos de servicios y productos, eventos autenticados, estados y reembolso explícito. | Aprobar un pago de producto descuenta stock atómicamente o responde 409 si ya no alcanza. Los eventos repetidos no duplican efectos. Los intentos son trazables y no procesan dinero real. |
 | 9. Comprobantes | Emisión local simulada, numeración, consulta privada, datos del emisor/receptor y reintentos. | Un pago aprobado permite generar un documento marcado sin validez tributaria, con numeración segura y sin duplicación. |
 | 10. Validación y entrega integral | Recorridos completos, permisos, concurrencia, rendimiento, errores, OpenAPI, salud y configuración de despliegue. | El sistema se demuestra con datos nuevos mediante instrucciones reproducibles y comprobaciones integrales. |
 
@@ -86,7 +107,7 @@ Los sprints 1 a 10 están implementados y verificados con el alcance acordado. L
 
 - Se mantienen solicitudes pendientes hasta una decisión explícita. No hay vencimiento a los 30 minutos.
 - Titular o prestador dueño pueden cancelar una reserva de servicio pendiente o confirmada indicando motivo. Solo el dueño acepta, rechaza o registra atención. No hay plazos ni porcentajes de penalización configurados.
-- La cancelación de productos restituye únicamente las unidades descontadas por ese pedido, una sola vez, conforme al criterio original del sprint 7. La cancelación no genera automáticamente reembolsos de dinero.
+- La cancelación de productos restituye únicamente las unidades descontadas por ese pedido, una sola vez. La cancelación no genera automáticamente reembolsos de dinero.
 - El reembolso local es completo, explícito y lo registra el prestador. No se incorporó una política porcentual del compañero.
 - Generar turnos requiere elegir servicio y rango de fechas dentro del horario fijo. Los intervalos avanzan exactamente la duración del servicio; los solapamientos existentes se omiten. No se impone una parrilla de 15 minutos. Para duraciones diferentes se publican intervalos no solapados.
 - Se simulan pagos y emisión por elección del propietario. Integraciones reales con pasarelas y emisión tributaria quedan fuera de esta presentación.
@@ -603,3 +624,84 @@ API y MAUI compilan con cero errores y advertencias (artifacts/compilacion-post-
 - La solución compiló para API, Windows y Android con 0 errores y 0 advertencias en una carpeta aislada. En el Pixel 7 se canceló un modal sin crear pedido, se comprobó el acceso al carrito desde Inicio y se completaron dos compras directas que abrieron Pago. Recojo con dos unidades por S/ 36.00 y domicilio con una unidad por S/ 18.00. Se comprobó por HTTP el modo, el destino, la cantidad y el total de ambos pedidos.
 - En el mismo Pixel 7, la reserva pendiente apareció primero en Mis reservas con «Esperando confirmación del prestador» y sin botón Pagar en la tarjeta. Un intento por HTTP recibió 409. La titular confirmó la reserva mediante su propia sesión. Al pulsar Actualizar apareció Pagar y se abrió Pago simulado. API y App usaron una base temporal. El recorrido visual se realizó en Android.
 - La tercera regresión completó 57 grupos y OpenAPI expuso 90 operaciones. Las dos primeras se detuvieron en el reenvío concurrente de un pedido con la misma clave y un 409 inesperado. En el log de una de ellas, SQL Server registró un interbloqueo 1205. Queda abierto ese caso de la API. Evidencia en `artifacts/compra-directa/`.
+
+### Referencia visual de Mercado Libre aplicada al cliente — 1 de diciembre de 2026
+
+- El propietario aportó un video de 26 segundos como referencia de estructura y movimiento. Se observó un catálogo de dos columnas con fotos, búsqueda y categorías permanentes; detalle con imagen grande, información en secciones y acción de compra visible; cabecera compacta al desplazarse; y regreso a la posición del catálogo. No se observó una transición animada compleja que justificara reproducirla.
+- El catálogo MAUI ahora usa dos columnas, fotografías de 138 px y tarjetas compactas con categoría, nombre, una línea de contexto, precio, disponibilidad o duración y acción. Conserva la búsqueda y el selector de Servicios/Productos en la cabecera existente. Se empleó turquesa `#08776F` en datos y acciones secundarias, con coral para la acción principal. No se añadieron descuentos ni otros datos ajenos a la API.
+- El detalle de producto muestra la imagen principal a 310 px, un regreso superpuesto y una cabecera con título cuando se desplaza más de 220 px. Mantiene la barra fija de Comprar/Agregar al carrito y las secciones de negocio, descripción y productos relacionados; la sección de relacionados se oculta cuando está vacía. El detalle de servicio muestra su foto y datos esenciales antes de los turnos.
+- Inicio conserva el `CollectionView` al volver de un detalle de producto o servicio, en vez de vaciarlo y solicitarlo otra vez. Así mantiene la posición, consulta, página y selección de catálogo. Una nueva búsqueda, cambio de vista, sesión o actualización explícita sigue recargando los datos.
+- Verificación: `dotnet build` MAUI Windows y Android `android-arm64` terminaron con 0 errores y 0 advertencias; `git diff --check` no encontró problemas. Pendiente recorrer visualmente ambas plataformas y comprobar toque, desplazamiento, regreso y contenido con fotografías reales antes de considerar cerrada esta ampliación visual.
+
+### Corrección de ruta intermedia Android — 1 de diciembre de 2026
+
+- Visual Studio informó `DirectoryNotFoundException` al generar `MauiRecyclerView_3_ParentScrollGestureDispatcher_DescendantDisallowInterceptListener.java` en `src/ConectaServicios.App/obj/Debug/net10.0-android/...`. La ruta absoluta original tenía 265 caracteres. Se añadió `src/ConectaServicios.App/Directory.Build.props` para generar los intermedios en `obj/app/` de la raíz del repositorio y excluir el `obj` anterior del proyecto de la inclusión automática de fuentes.
+- El archivo Java problemático se generó en la nueva ubicación con una ruta de 258 caracteres. Compilaron Windows, Android `android-arm64` y Android `android-x64` con cero errores y advertencias. Queda pendiente confirmar el botón de inicio de Visual Studio en el equipo del propietario; la compilación Android sin `RuntimeIdentifier` explícito aún termina con un fallo de MSBuild sin diagnóstico, distinto de la excepción de ruta reportada.
+
+### Inicio desde Visual Studio y visibilidad del rediseño — 1 de diciembre de 2026
+
+- El propietario señaló que la interfaz en Visual Studio seguía igual. Se confirmó que `ConectaServicios.slnLaunch` inicia `ConectaServicios.App.csproj` con `Windows Machine` y que Visual Studio apunta al mismo repositorio. La pantalla de Bienvenida no había cambiado en la primera adaptación del catálogo, por lo que al arrancar no mostraba una diferencia visible. Se rediseñó Bienvenida con una presentación luminosa y se añadió un bloque de descubrimiento a Inicio, además de las tarjetas y detalles ya ajustados.
+- Se intentó resolver un bloqueo del ejecutable mediante una salida alternativa, pero no correspondía al flujo pedido. Se retiró `BaseOutputPath`; el proyecto vuelve a producir `src/ConectaServicios.App/bin/Debug/net10.0-windows10.0.19041.0/win-x64/ConectaServicios.App.dll`, la salida normal de Visual Studio. Esa compilación terminó con cero errores y advertencias después de retirar la salida alternativa.
+- Pendiente: detener cualquier sesión anterior, iniciar de nuevo el perfil «ConectaServicios completo» desde Visual Studio y comprobar visualmente Bienvenida, dos columnas en el catálogo y detalle. No se cuenta como verificación visual la compilación ni el intento fallido de inspección de la ventana.
+
+### Corrección tras capturas del propietario — 1 de diciembre de 2026
+
+- El propietario rechazó el bloque grande de presentación en Bienvenida y la franja «Descubre negocios de Iquitos» en Inicio. Se retiraron ambos. Bienvenida conserva logo, título, subtítulo y accesos a catálogo, ingreso y registro.
+- Las capturas mostraron el catálogo todavía en una sola columna pese a la asignación de `GridItemsLayout` desde C#. Se declaró `GridItemsLayout` con dos columnas directamente en `HomePage.xaml`, manteniendo la alternancia a lista lineal para Reservas y Pedidos. La hipótesis es que la sesión de Visual Studio había aplicado XAML sin reiniciar la lógica C#; se necesita comprobarlo visualmente tras iniciar una sesión nueva.
+- Se identificó la instancia de `ConectaServicios.App.exe` que bloqueaba la salida normal de Visual Studio. Se cerró solo ese proceso y `dotnet build` del proyecto MAUI Windows terminó con cero errores y advertencias en la ruta habitual. Pendiente inspeccionar las dos columnas y la navegación en una nueva ejecución desde Visual Studio; el intento de automatizar la ventana de Visual Studio no ofreció estado accesible.
+
+### Ajuste de densidad según tres comparaciones — 1 de diciembre de 2026
+
+- Las nuevas capturas confirman que el catálogo de servicios ya aparece en dos columnas. El propietario pidió reducir la altura de la cabecera, del contenido de cada ficha y de la navegación inferior, usando la app de Mercado Libre como referencia de proporciones.
+- Se compactaron avatar, búsqueda y pestañas de Servicios/Productos. Las pestañas usan texto con un indicador inferior. Las fichas redujeron imagen, márgenes y tipografía; la acción queda en un botón circular sobre la foto para evitar una fila completa al pie. La navegación inferior pasó a 54 px y perdió los fondos de tarjeta por elemento.
+- Verificación: `dotnet build src/ConectaServicios.App/ConectaServicios.App.csproj -f net10.0-windows10.0.19041.0 --no-restore -v:q` terminó con 0 errores y 0 advertencias; `git diff --check` pasó. Pendiente comprobar el tamaño y los toques en una nueva ejecución desde Visual Studio y ajustar según esa observación. La ampliación visual sigue abierta.
+- Aclaración posterior del propietario: la referencia de Mercado Libre corresponde específicamente a productos. Se separó la presentación de la ficha compartida: la foto de producto crece a 154 px y su ficha muestra nombre, precio y disponibilidad, sin categoría genérica ni descripción corta; los servicios conservan categoría, negocio y duración con foto de 112 px. La compilación MAUI Windows volvió a pasar con 0 errores y 0 advertencias. Pendiente comprobar ambas fichas en pantalla.
+
+### Identidad turquesa aplicada — 1 de diciembre de 2026
+
+- El propietario eligió la demostración que une turquesa luminoso y verde petróleo. Se aplicó `#22C9B5` a la cabecera del catálogo, `#08776F` a botones, selección, enlaces y precios, `#FAFAF7` al fondo y `#DDF7F2` a fondos suaves. Se actualizaron los estilos compartidos, las pantallas, el logotipo SVG, el icono SVG y el marcador del mapa. Los colores de éxito, error y advertencia conservan su significado.
+- Contrastes calculados: texto `#30251F` en cabecera `#22C9B5` 7,16:1; texto principal en fondo `#FAFAF7` 14,24:1; texto secundario `#5A615E` en blanco 6,35:1; blanco en acción `#08776F` 5,41:1. Estas combinaciones superan 4,5:1 para texto normal. Windows y Android `android-arm64` compilaron con 0 errores y 0 advertencias. Pendiente comprobar visualmente desde Visual Studio.
+
+### Tarjeta completa como acción — 1 de diciembre de 2026
+
+- El propietario observó que las flechas circulares sobre las fotos sobran porque la tarjeta completa debe abrir el detalle. Se retiró el botón superpuesto y se vinculó el toque del borde de `CatalogCard` al comando existente de producto o servicio, con la misma descripción accesible.
+- MAUI Windows compiló con 0 errores y 0 advertencias. Pendiente confirmar el toque sobre foto y texto en una sesión nueva de Visual Studio; la compilación no valida la interacción en ejecución.
+
+### Detalle de producto según la referencia — 1 de diciembre de 2026
+
+- El propietario aportó seis capturas de un único detalle de producto de Mercado Libre y comparó esa jerarquía con la ficha actual. Se redujo la foto principal de 310 a 230 px y se colocaron nombre, precio y disponibilidad inmediatamente debajo. La barra fija de compra se conserva. Se eliminó la segunda flecha que `MauiProgram` añadía encima de la flecha propia del detalle.
+- El catálogo público de productos ahora devuelve `Negocio` desde `dbo.Negocio.NombreComercial`; el cliente lo muestra como vendedor sin intentar deducirlo con una búsqueda del mapa. Los relacionados se consultan por `negocioId` y se presentan como tarjetas horizontales con imagen, nombre y precio. Para textos que lleguen con mojibake UTF-8/Latin-1, la ficha aplica una corrección de visualización solo cuando la decodificación no introduce caracteres de reemplazo. No se generó un vendedor ficticio: se muestra el negocio real asociado al producto.
+- API, MAUI Windows y MAUI Android `android-arm64` compilaron con 0 errores y 0 advertencias; `git diff --check` pasó. Pendiente reiniciar la API y la app, confirmar que el nombre comercial y los relacionados aparecen con los datos locales, y comprobar la interacción en una pantalla real. La ampliación visual sigue abierta.
+
+### Encabezado del detalle y contacto — 1 de diciembre de 2026
+
+- El propietario precisó que esta etapa se centra en la barra superior: sobre la foto permanece transparente y al desplazarse toma el turquesa `#22C9B5`. Se añadieron accesos a búsqueda de productos y WhatsApp junto a la flecha existente. Búsqueda vuelve al Inicio y enfoca su buscador de productos.
+- El botón WhatsApp usa el teléfono de una sede activa del negocio vendedor, priorizando la sede principal. El catálogo de productos ahora expone ese dato opcional. Se aceptan números móviles peruanos de nueve dígitos con prefijo 51 y números internacionales con `+`; el enlace abre `wa.me` con un mensaje sobre el producto. Si el negocio no registró un número válido, el botón informa de ello sin abrir un chat ajeno. Los scripts de muestra no cargan teléfonos de sede; la base local no respondió en esta sesión, así que el chat real sigue pendiente de comprobar.
+- API, MAUI Windows y MAUI Android `android-arm64` compilaron con 0 errores y 0 advertencias; `git diff --check` pasó. Pendiente reiniciar API y app y comprobar transición, foco del buscador y apertura del chat con una sede que tenga teléfono válido.
+
+### Corrección de desplazamiento en producto — 1 de diciembre de 2026
+
+- El propietario aclaró que el salto instantáneo del encabezado y la barra de compra anclada no corresponden a la referencia. El encabezado ahora interpola su opacidad entre 0 y 180 px de desplazamiento; el fondo de los botones se desvanece en el mismo tramo. Comprar ahora y Agregar al carrito pasan al contenido, después de disponibilidad y antes del vendedor, en dos filas de ancho completo. Se retiró la barra fija inferior.
+- MAUI Windows y Android `android-arm64` compilaron con 0 errores y 0 advertencias. Pendiente verificar visualmente la transición y el desplazamiento de ambas acciones en ejecución; esta compilación no confirma la animación ni los toques.
+
+### Información principal y secciones del producto — 1 de diciembre de 2026
+
+- El propietario señaló en dos capturas la cantidad, acciones de compra, vendedor, condiciones, relacionados y el corazón con cifras junto al nombre. Se añadió un selector de cantidad en el detalle. Su valor llega al carrito y al modal de compra; el aviso del carrito refleja las unidades realmente añadidas. Se añadió el corazón como favorito guardado en preferencias del dispositivo, sin sincronización con una cuenta.
+- El catálogo devuelve unidades entregadas reales por producto y por negocio. La ficha las muestra cuando existen y declara «Sin ventas registradas» si no existen. Como no hay valoraciones de producto en la API, muestra «Sin opiniones» en lugar de inventar puntuaciones. Bajo el vendedor se explican el seguimiento de pedidos y la elección de modalidad/destino, que sí corresponden al flujo actual; no se afirman devoluciones o protección comercial aún inexistentes. Los relacionados muestran un símbolo de respaldo cuando no carga la foto.
+- API, MAUI Windows y Android `android-arm64` compilaron con 0 errores y 0 advertencias. Pendiente ejecutar con API y base local para validar los conteos de ventas, el límite de cantidad, la persistencia del favorito, imágenes y acciones en la interfaz.
+
+### Diagnóstico de inicio de API — 1 de diciembre de 2026
+
+- Durante la revisión se inició una instancia temporal de la API en `localhost:5143`. Visual Studio informó `Failed to bind to address http://127.0.0.1:5143: address already in use` al intentar iniciar otra instancia. Se detuvo la instancia temporal y `netstat` ya no mostró un proceso escuchando en el puerto 5143. El perfil de Visual Studio puede iniciarse de nuevo.
+- La instancia temporal respondió HTTP 200 en `/api/productos`, en el filtro por negocio y en `/api/servicios`. La base Demo contiene texto mojibake real en algunos nombres y descripciones (`Banda elÃ¡stica`); es un problema de datos separado del conflicto de puerto. Pendiente corregir esa codificación de forma controlada y repetir una prueba de inicio desde Visual Studio.
+
+### Página del vendedor y categorías — 1 de diciembre de 2026
+
+- El propietario pidió que el nombre en «Vendido por» abra la tienda del negocio, y que después de relacionados y detalles haya otra tarjeta del vendedor con logo, productos y acceso a la misma tienda. Se añadieron ambos accesos. Los productos relacionados priorizan la misma categoría que el producto abierto; la tarjeta inferior presenta dos productos del negocio y un enlace visual a la tienda.
+- La nueva `SellerPage` muestra el nombre y logo del negocio, un producto destacado y todos sus productos reales. Permite ordenar por ventas registradas, precio o nombre. La pestaña Categorías agrupa los productos usando el nombre de categoría que ahora entrega el catálogo público y permite abrir cada grupo sin salir de la página. No se mostraron seguidores, descuentos, cuotas o envío gratis que no estén respaldados por datos del sistema.
+- La app compiló para Windows y Android `android-arm64` con 0 errores y 0 advertencias. La API compiló con 0 errores y 0 advertencias hacia una salida aislada porque su proceso de Visual Studio mantenía ocupada la salida habitual. Pendiente reiniciar API y app, comprobar la respuesta con categoría, las fotos, los toques, el orden y los filtros en ejecución. No se detuvo la API del usuario.
+
+### Contenedor del vendedor integrado — 1 de diciembre de 2026
+
+- El propietario comparó la sección del vendedor de Mercado Libre, de ancho completo y separadores horizontales, con la tarjeta pequeña y redondeada de ConectaServicios. Se movió la sección del vendedor fuera del bloque con márgenes interiores, se retiró el borde de tarjeta, se dio fondo de superficie a todo el ancho y se aumentaron las miniaturas de sus productos a 74 px con líneas divisorias. La sección completa sigue abriendo la tienda del vendedor.
+- MAUI Windows y Android `android-arm64` compilaron con 0 errores y 0 advertencias. Pendiente verificar visualmente el ancho, las separaciones y el toque de la sección en la app ejecutada.

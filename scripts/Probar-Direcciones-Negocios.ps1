@@ -100,10 +100,10 @@ try {
 	$accounts = @()
 	foreach ($client in $clients) {
 		$email = [Guid]::NewGuid().ToString('N') + '@example.invalid'
-		$session = Read (Send $client POST '/api/auth/registro' @{ correo=$email; contrasena='PruebaLocal123!'; nombres='Prueba'; apellidoPaterno='SprintDos' }) 200
+		$session = Read (Send $client POST '/api/auth/registro' @{ correo=$email; contrasena='PruebaLocal123!'; nombres='Prueba'; apellidoPaterno='SprintDos'; aceptaTerminos=$true; aceptaPrivacidad=$true }) 200
 		$client.DefaultRequestHeaders.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$session.accessToken)
 		$document = [string](Get-Random -Minimum 10000000 -Maximum 100000000)
-		$null = Read (Send $client POST '/api/cuenta/prestador' @{ tipoPrestador='INDEPENDIENTE'; tipoDocumento='DNI'; numeroDocumento=$document }) 201
+		$null = Read (Send $client POST '/api/cuenta/prestador' @{ tipoPrestador='INDEPENDIENTE'; tipoDocumento='DNI'; numeroDocumento=$document; aceptaCondicionesVendedor=$true; aceptaPublicacion=$true; aceptaPedidos=$true }) 201
 		$accounts += $email
 	}
 	$parallelClient = [Net.Http.HttpClient]::new()

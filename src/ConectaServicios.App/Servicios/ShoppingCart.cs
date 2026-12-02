@@ -6,12 +6,12 @@ internal sealed class ShoppingCart
     internal event Action? Changed;
     internal IReadOnlyCollection<(ProductItem Product,int Quantity)> Lines => lines.Values;
     internal int Count => lines.Values.Sum(x=>x.Quantity);
-    internal void Add(ProductItem product)
+    internal void Add(ProductItem product, int quantity = 1)
     {
-        if(product.MaximumOrderQuantity<1) return;
+        if(product.MaximumOrderQuantity<1 || quantity<1) return;
         lines.TryGetValue(product.ProductoId,out var current);
         if(current.Quantity>=product.MaximumOrderQuantity) return;
-        lines[product.ProductoId]=(product,current.Quantity+1);
+        lines[product.ProductoId]=(product,Math.Min(current.Quantity+quantity,product.MaximumOrderQuantity));
         Changed?.Invoke();
     }
     internal void Set(ProductItem product,int quantity)

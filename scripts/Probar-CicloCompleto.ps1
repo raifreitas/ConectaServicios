@@ -101,12 +101,12 @@ try {
 
     $profiles = @()
     foreach ($client in $clients) {
-        $session = Read (Send $client POST '/api/auth/registro' @{correo=([Guid]::NewGuid().ToString('N')+'@example.invalid');contrasena='PruebaLocal123!';nombres='Prueba';apellidoPaterno='Integral'}) 200
+        $session = Read (Send $client POST '/api/auth/registro' @{correo=([Guid]::NewGuid().ToString('N')+'@example.invalid');contrasena='PruebaLocal123!';nombres='Prueba';apellidoPaterno='Integral';aceptaTerminos=$true;aceptaPrivacidad=$true}) 200
         $client.DefaultRequestHeaders.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$session.accessToken)
         $profiles += Read (Send $client GET '/api/cuenta') 200
     }
     $owner=$clients[0]; $buyer=$clients[1]; $other=$clients[2]
-    $null=Read (Send $owner POST '/api/cuenta/prestador' @{tipoPrestador='EMPRESA';ruc='20000000099';razonSocial='Empresa simulada'}) 201
+    $null=Read (Send $owner POST '/api/cuenta/prestador' @{tipoPrestador='EMPRESA';ruc='20000000099';razonSocial='Empresa simulada';aceptaCondicionesVendedor=$true;aceptaPublicacion=$true;aceptaPedidos=$true}) 201
     $business=Read (Send $owner POST '/api/negocios' @{nombreComercial='Negocio integral';primeraSede=@{nombre='Principal';distritoId='160101';linea='Calle Prueba 100';ofreceDelivery=$false}}) 201
     $bid=$business.negocioId
     $sedes=@(Read (Send $owner GET "/api/negocios/$bid/sedes") 200)

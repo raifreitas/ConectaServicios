@@ -52,7 +52,7 @@ public sealed class ClientApplication : Application
 
     private static void AddBackNavigation(Page page)
     {
-        if (page is not ContentPage content || page is HomePage or WelcomePage or PagoPage or ConfirmarPedidoPage or EmitirComprobantePage or FormPage)
+        if (page is not ContentPage content || page is HomePage or WelcomePage or ProductDetailPage or PagoPage or ConfirmarPedidoPage or EmitirComprobantePage or FormPage)
             return;
         var original = content.Content;
         if (original is null) return;

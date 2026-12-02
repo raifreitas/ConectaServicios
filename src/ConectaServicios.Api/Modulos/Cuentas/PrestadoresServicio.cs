@@ -12,7 +12,8 @@ internal sealed class PrestadoresServicio(ReservasDb db)
         DniInvalido,
         RucInvalido,
         DatosIncompletos,
-        Duplicado
+        Duplicado,
+        AceptacionesFaltantes
     }
 
     internal async Task<PerfilPrestador> Perfil(int id, CancellationToken ct)
@@ -26,6 +27,8 @@ internal sealed class PrestadoresServicio(ReservasDb db)
     internal async Task<(PerfilPrestador? Perfil, Fallo? Error)> Guardar(DatosPrestador datos, int id, bool crear,
         CancellationToken ct)
     {
+        if (crear && (!datos.AceptaCondicionesVendedor || !datos.AceptaPublicacion || !datos.AceptaPedidos))
+            return (null, Fallo.AceptacionesFaltantes);
         var tipo = datos.TipoPrestador?.Trim().ToUpperInvariant();
         var documento = DatosPerfil.Opcional(datos.TipoDocumento)?.ToUpperInvariant();
         var numero = DatosPerfil.Opcional(datos.NumeroDocumento);
@@ -48,6 +51,7 @@ internal sealed class PrestadoresServicio(ReservasDb db)
         {
             if (crear)
             {
+                await using var tx = await db.Database.BeginTransactionAsync(ct);
                 db.Prestadores.Add(new Prestador
                 {
                     CuentaId = id,
@@ -58,6 +62,10 @@ internal sealed class PrestadoresServicio(ReservasDb db)
                     RazonSocial = razon
                 });
                 await db.SaveChangesAsync(ct);
+                await Aceptaciones.Registrar(db, id, "VENDEDOR_TERMINOS", ct);
+                await Aceptaciones.Registrar(db, id, "VENDEDOR_PUBLICACION", ct);
+                await Aceptaciones.Registrar(db, id, "VENDEDOR_PEDIDOS", ct);
+                await tx.CommitAsync(ct);
             }
             else
             {

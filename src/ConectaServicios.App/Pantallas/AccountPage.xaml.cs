@@ -47,6 +47,7 @@ internal sealed partial class AccountPage : ContentPage
     {
         title.Text = register ? "Crear cuenta de cliente" : "Ingresar a mi cuenta";
         registration.IsVisible = register;
+        clientAcceptances.IsVisible = register;
         submit.Text = register ? "Registrarme" : "Ingresar";
         switchMode.Text = register ? "Ya tengo cuenta" : "Crear una cuenta";
         password.Placeholder = register ? "Entre 10 y 128 caracteres" : null;
@@ -76,13 +77,19 @@ internal sealed partial class AccountPage : ContentPage
             Ui.Announce(message, "Completa tus nombres y apellido paterno.", true);
             return;
         }
+        if (register && (!terms.IsChecked || !privacy.IsChecked))
+        {
+            Ui.Announce(message, "Acepta los términos y condiciones y el aviso de privacidad.", true);
+            return;
+        }
         busy = true;
         submit.IsEnabled = switchMode.IsEnabled = back.IsEnabled = false;
         Ui.Announce(message, register ? "Creando tu cuenta…" : "Ingresando…");
         try
         {
             await api.AuthenticateAsync(address, secret, register ? names.Text!.Trim() : null,
-                register ? surname.Text!.Trim() : null, string.IsNullOrWhiteSpace(secondSurname.Text) ? null : secondSurname.Text.Trim());
+                register ? surname.Text!.Trim() : null, string.IsNullOrWhiteSpace(secondSurname.Text) ? null : secondSurname.Text.Trim(),
+                register && terms.IsChecked, register && privacy.IsChecked);
             password.Text = "";
             await CloseAsync(true);
         }

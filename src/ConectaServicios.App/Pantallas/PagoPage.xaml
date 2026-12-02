@@ -1,6 +1,6 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:ConectaServicios.Cliente" x:Class="ConectaServicios.Cliente.PagoPage" x:ClassModifier="internal" Title="Pago simulado" NavigationPage.HasBackButton="False">
 <Grid RowDefinitions="Auto,*">
- <VerticalStackLayout Padding="22,12" BackgroundColor="{AppThemeBinding Light=#C5482D, Dark=#FFB29B}"><Label Text="SIMULACIÓN LOCAL" TextColor="{AppThemeBinding Light=White, Dark=#2A1C1A}" FontAttributes="Bold"/><Label Text="Sin dinero real" TextColor="{AppThemeBinding Light=White, Dark=#2A1C1A}"/></VerticalStackLayout>
+ <VerticalStackLayout Padding="22,12" BackgroundColor="{AppThemeBinding Light=#08776F, Dark=#79DBCC}"><Label Text="SIMULACIÓN LOCAL" TextColor="{AppThemeBinding Light=White, Dark=#12332D}" FontAttributes="Bold"/><Label Text="Sin dinero real" TextColor="{AppThemeBinding Light=White, Dark=#12332D}"/></VerticalStackLayout>
  <ScrollView Grid.Row="1"><VerticalStackLayout Padding="22,16" Spacing="11" MaximumWidthRequest="600">
   <Border><VerticalStackLayout Spacing="5"><Label x:Name="originTitle" FontSize="20"/><Label x:Name="amount" FontSize="27"/><Label x:Name="detail"/><Label x:Name="reference"/></VerticalStackLayout></Border>
   <Label x:Name="state" FontSize="22"/><Label x:Name="autoRefresh" Text="El estado se actualiza automáticamente."/><Label x:Name="notice"/>

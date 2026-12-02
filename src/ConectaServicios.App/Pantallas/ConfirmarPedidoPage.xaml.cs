@@ -9,11 +9,11 @@ internal sealed partial class ConfirmarPedidoPage : ContentPage
     private int destinationRequest;
     private bool closing;
 
-    private ConfirmarPedidoPage(ApiClient api, ProductItem product, string availability)
+    private ConfirmarPedidoPage(ApiClient api, ProductItem product, string availability, int initialQuantity)
     {
         this.api = api;
         businessId = product.NegocioId;
-        viewModel = new ConfirmarPedidoViewModel(api, product);
+        viewModel = new ConfirmarPedidoViewModel(api, product, initialQuantity);
         BindingContext = viewModel;
         InitializeComponent();
         productName.Text = product.Nombre; unitPrice.Text = $"Precio unitario {Ui.Price(product.Precio)}"; availabilityText.Text = availability;
@@ -26,9 +26,9 @@ internal sealed partial class ConfirmarPedidoPage : ContentPage
         confirm.Clicked += async (_, _) => await ConfirmAsync();
     }
 
-    internal static async Task<OrderItem?> ShowAsync(INavigation navigation, ApiClient api, ProductItem product, string availability)
+    internal static async Task<OrderItem?> ShowAsync(INavigation navigation, ApiClient api, ProductItem product, string availability, int initialQuantity = 1)
     {
-        var page = new ConfirmarPedidoPage(api, product, availability);
+        var page = new ConfirmarPedidoPage(api, product, availability, initialQuantity);
         await navigation.PushModalAsync(new NavigationPage(page));
         return await page.completion.Task;
     }

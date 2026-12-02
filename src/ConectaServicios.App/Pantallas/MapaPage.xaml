@@ -23,7 +23,7 @@
         <Border x:Name="sheet" Grid.Row="2" Padding="12,8" IsVisible="False">
             <VerticalStackLayout Spacing="5">
                 <Grid ColumnDefinitions="48,*,Auto" ColumnSpacing="8">
-                    <Grid BackgroundColor="{AppThemeBinding Light=#F4E5DB, Dark=#4C3028}" HeightRequest="48" VerticalOptions="Center">
+                    <Grid BackgroundColor="{AppThemeBinding Light=#DDF7F2, Dark=#29483F}" HeightRequest="48" VerticalOptions="Center">
                         <Label x:Name="initial" FontSize="22" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
                         <Image x:Name="logo" Aspect="AspectFit" />
                     </Grid>

@@ -13,7 +13,7 @@ foreach($indice in 1..3) {
     $clients += $nuevoCliente
     $equipoClientes += $nuevoCliente
     $correoEquipo=[Guid]::NewGuid().ToString('N')+'@example.invalid'
-    $sesionEquipo=Read (Send $nuevoCliente POST '/api/auth/registro' @{correo=$correoEquipo;contrasena='EmpleadoLocal123!';nombres='Empleado';apellidoPaterno="Prueba$indice"}) 200
+    $sesionEquipo=Read (Send $nuevoCliente POST '/api/auth/registro' @{correo=$correoEquipo;contrasena='EmpleadoLocal123!';nombres='Empleado';apellidoPaterno="Prueba$indice";aceptaTerminos=$true;aceptaPrivacidad=$true}) 200
     $nuevoCliente.DefaultRequestHeaders.Authorization=[Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$sesionEquipo.accessToken)
     $equipoPerfiles += Read (Send $nuevoCliente GET '/api/cuenta') 200
 }
@@ -102,7 +102,7 @@ $null=Sql "UPDATE dbo.Negocio SET Estado='ACTIVO' WHERE NegocioId=$eid"
 $null=Read (Send $recepcion GET "/api/negocios/$eid/agenda/horarios") 200
 Check $true 'Empleados: suspensión de empleado/dueño o negocio inactivo invalida la delegación.'
 # Tener perfil prestador propio no permite administrar el equipo de otra persona.
-$null=Read (Send $recepcion POST '/api/cuenta/prestador' @{tipoPrestador='EMPRESA';ruc='20000000088';razonSocial='Otra empresa'}) 201
+$null=Read (Send $recepcion POST '/api/cuenta/prestador' @{tipoPrestador='EMPRESA';ruc='20000000088';razonSocial='Otra empresa';aceptaCondicionesVendedor=$true;aceptaPublicacion=$true;aceptaPedidos=$true}) 201
 $null=Read (Send $recepcion GET $rutaEquipo) 404
 $null=Read (Send $recepcion PUT "$rutaEquipo/$recId" @{rol='ENCARGADO';activo=$true}) 404
 $null=Read (Send $recepcion DELETE "$rutaEquipo/$pedId") 404

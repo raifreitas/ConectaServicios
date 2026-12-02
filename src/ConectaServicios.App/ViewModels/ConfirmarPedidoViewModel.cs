@@ -2,7 +2,7 @@ using System.ComponentModel;
 
 namespace ConectaServicios.Cliente;
 
-internal sealed class ConfirmarPedidoViewModel(ApiClient api, ProductItem product) : INotifyPropertyChanged
+internal sealed class ConfirmarPedidoViewModel(ApiClient api, ProductItem product, int initialQuantity = 1) : INotifyPropertyChanged
 {
     private static readonly PropertyChangedEventArgs AllProperties = new(string.Empty);
     private OrderRequest? submission;
@@ -11,7 +11,7 @@ internal sealed class ConfirmarPedidoViewModel(ApiClient api, ProductItem produc
     private bool completed;
 
     public event PropertyChangedEventHandler? PropertyChanged;
-    public int Quantity { get; private set; } = 1;
+    public int Quantity { get; private set; } = Math.Clamp(initialQuantity, 1, Math.Max(1, product.MaximumOrderQuantity));
     public decimal EstimatedTotal => product.Precio * Quantity;
     public string EstimatedTotalText => Ui.Price(EstimatedTotal);
     public bool IsBusy { get; private set; }

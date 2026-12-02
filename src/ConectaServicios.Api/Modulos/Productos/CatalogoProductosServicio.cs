@@ -16,9 +16,20 @@ internal sealed class CatalogoProductosServicio(ReservasDb db)
             return Results.Problem("Envía latitud y longitud válidas para ordenar por distancia.", statusCode: 400);
         const string sql = $"""
             SELECT p.ProductoId,p.NegocioId,p.CategoriaId,p.Nombre,p.Descripcion,p.Precio,p.ControlaStock,p.StockDisponible,p.Activo,
+                n.NombreComercial AS Negocio, c.Nombre AS Categoria, contacto.Telefono AS TelefonoWhatsApp,
+                COALESCE((SELECT SUM(d.Cantidad) FROM dbo.DetalleReservaProducto d
+                    JOIN dbo.ReservaProducto r ON r.ReservaProductoId=d.ReservaProductoId
+                    WHERE d.ProductoId=p.ProductoId AND r.Estado='ENTREGADA'),0) AS Ventas,
+                COALESCE((SELECT SUM(d.Cantidad) FROM dbo.DetalleReservaProducto d
+                    JOIN dbo.ReservaProducto r ON r.ReservaProductoId=d.ReservaProductoId
+                    WHERE r.NegocioId=n.NegocioId AND r.Estado='ENTREGADA'),0) AS VentasNegocio,
                 CASE WHEN @lat IS NOT NULL THEN {GeografiaCatalogo.DistanciaProducto} END AS DistanciaMetros
-            FROM dbo.Producto p JOIN dbo.Negocio n ON n.NegocioId=p.NegocioId JOIN dbo.Cuenta c ON c.CuentaId=n.PrestadorId
-            WHERE p.Activo=1 AND n.Estado='ACTIVO' AND c.Estado='ACTIVA' AND (@negocio IS NULL OR p.NegocioId=@negocio)
+            FROM dbo.Producto p JOIN dbo.Negocio n ON n.NegocioId=p.NegocioId JOIN dbo.Cuenta titular ON titular.CuentaId=n.PrestadorId
+            JOIN dbo.Categoria c ON c.CategoriaId=p.CategoriaId
+            OUTER APPLY (SELECT TOP (1) sd.Telefono FROM dbo.Sede sd
+                WHERE sd.NegocioId=n.NegocioId AND sd.Activa=1 AND sd.Telefono IS NOT NULL
+                ORDER BY sd.EsPrincipal DESC,sd.SedeId) contacto
+            WHERE p.Activo=1 AND n.Estado='ACTIVO' AND titular.Estado='ACTIVA' AND (@negocio IS NULL OR p.NegocioId=@negocio)
                 AND (@texto=N'' OR CHARINDEX(@texto,p.Nombre)>0)
             """ + "\n" + CompraNegocio.FiltroCatalogo;
         var query = db.Database.SqlQueryRaw<ProductoCatalogoItem>(sql,

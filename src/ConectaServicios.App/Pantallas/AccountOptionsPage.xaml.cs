@@ -16,6 +16,8 @@ internal sealed partial class AccountOptionsPage : ContentPage
         InitializeComponent(); this.api = api; this.parentNavigation = parentNavigation; this.login = login; this.openAccount = openAccount; this.toggleLocation = toggleLocation; this.locationEnabled = locationEnabled;
         this.openManagement = openManagement;
         management.IsVisible = api.SignedIn;
+        seller.IsVisible = false;
+        notifications.IsVisible = api.SignedIn;
         location.Text = locationEnabled ? "Desactivar ubicación" : "Activar ubicación";
         theme.SelectedIndex = Application.Current?.UserAppTheme switch
         {
@@ -67,6 +69,7 @@ internal sealed partial class AccountOptionsPage : ContentPage
             profilePhoto.Source = api.ApiImage("cuentas", accountId);
             profilePhoto.IsVisible = true;
             initials.Text = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => char.ToUpperInvariant(part[0])));
+            seller.IsVisible = profile["esPrestador"]?.GetValue<bool>() == true || (await api.CollaborationsAsync(default)).Length > 0;
         }
         catch (Exception ex) { Ui.Announce(status, ex.Message, true); }
     }
@@ -77,11 +80,28 @@ internal sealed partial class AccountOptionsPage : ContentPage
         catch (Exception ex) { Ui.Announce(status, ex.Message, true); }
     }
     private async void CloseClicked(object sender, EventArgs e) => await Navigation.PopModalAsync();
+    private async void NotificationsClicked(object sender, EventArgs e)
+    {
+        await Navigation.PopModalAsync();
+        await parentNavigation.PushAsync(new NotificationsPage(api));
+    }
     private async void ManagementClicked(object sender, EventArgs e)
     {
         if (busy) return;
         busy = true;
         try { await Navigation.PopModalAsync(); await openManagement(); }
+        finally { busy = false; }
+    }
+    private async void SellerClicked(object sender, EventArgs e)
+    {
+        if (busy || !seller.IsVisible) return;
+        busy = true;
+        try
+        {
+            await Navigation.PopModalAsync();
+            await new GestionApp(api, parentNavigation).OpenSellerAsync();
+        }
+        catch (Exception ex) { await parentNavigation.NavigationStack.Last().DisplayAlertAsync("Panel del vendedor", ex.Message, "Aceptar"); }
         finally { busy = false; }
     }
     private async void AddAccountClicked(object sender, EventArgs e)

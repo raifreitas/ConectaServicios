@@ -23,6 +23,8 @@ internal static class AutenticacionEndpoints
                 "Revisa los nombres (máximo 100 caracteres) y los apellidos (máximo 60).", statusCode: 400),
             AutenticacionServicio.FalloRegistro.CorreoDuplicado => Results.Problem(
                 "El correo ya está registrado.", statusCode: 409),
+            AutenticacionServicio.FalloRegistro.AceptacionesFaltantes => Results.Problem(
+                "Acepta los términos y condiciones y el aviso de privacidad para crear la cuenta.", statusCode: 400),
             _ => throw new ArgumentOutOfRangeException(nameof(fallo))
         };
     }
