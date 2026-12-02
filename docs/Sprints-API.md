@@ -2,6 +2,13 @@
 
 Última actualización del seguimiento, 2 de diciembre de 2026.
 
+### Revisión local de la integración `09bbea3`
+
+- `main` avanzó a `09bbea3` sin conflictos. Se compiló la solución en salida aislada para API, MAUI Windows y MAUI Android con 0 errores y 0 advertencias. Los cambios de navegación y diseño se revisaron en código. Queda pendiente un recorrido visual de las nuevas pantallas.
+- En bases temporales, Cuentas pasó 24 grupos y Compra Simulada aprobó la persistencia de avisos, lectura, rechazo y restitución de stock. El ciclo completo pasó 17 grupos y se detuvo al esperar 201/409 durante el alta de dos pedidos. La regla publicada da 201/201 y desplaza la competencia por stock a la aprobación del pago.
+- En cinco corridas enfocadas, dos altas con la misma clave devolvieron 200/201 con el mismo ID. Para la última unidad, dos pagos simultáneos devolvieron 200/409, con stock final cero, una línea descontada, un pago aprobado y un evento. El 409 fue genérico en las cinco. El gráfico SQL de la quinta lo atribuye a un interbloqueo entre el descuento en `Producto` y la actualización de `StockDescontado`. Quedan pendientes la corrección de esa contención y la actualización de la suite integral.
+- En esta instancia `.\SQLEXPRESS`, la consulta de la Demo principal encontró que faltan las tablas de 016 y 017. Las pruebas aplicaron las migraciones únicamente en temporales. Se verificaron notificaciones internas y correos pendientes en SQL. El envío SMTP sigue pendiente. Registros en `artifacts/revision-09bbea3/`.
+
 ### Formato del detalle de servicio — 2 de diciembre de 2026 (en ejecución)
 
 - Aclaración del propietario: la comparación entre productos y servicios se refería a **cómo se ven sus fichas**, no a trasladar el carrito o el momento de pago. `ServicePage` adopta la jerarquía visual de producto: foto de 230 px, categoría/nombre/precio, datos esenciales, acción en el contenido, separadores, negocio, descripción y cabecera que pasa de transparente a turquesa al desplazarse. «Elegir horario» lleva a los turnos de la misma página; cada turno conserva profesional, sede y acción Solicitar. La búsqueda superior regresa al catálogo de servicios con el buscador enfocado.
@@ -616,6 +623,7 @@ API y MAUI compilan con cero errores y advertencias (artifacts/compilacion-post-
 - Android Release admite el modo de demo con `-p:ConectaServiciosDemoIp=10.96.232.58 -p:AndroidPackageFormats=apk`. El build genera una excepción HTTP para una sola IPv4 privada y la App exige el puerto 5143. El APK compiló con 0 errores y 0 advertencias. La inspección del APK confirmó el bloqueo general de HTTP y la excepción exacta. El APK se instaló y abrió en el teléfono físico. La automatización de toques por ADB recibió `INJECT_EVENTS`; queda pendiente observar el login y el catálogo dentro de la interfaz del APK.
 - Desde el mismo teléfono por `ap0`, salud, login y búsqueda autenticada de «agua» dieron HTTP 200 con datos móviles activos y con datos móviles desactivados. La prueba sin datos confirmó Wi-Fi cliente desactivado y ningún enlace de salida del hotspot. Devolvió Agua sin gas 500 ml y Agua mineral 1 L. Se restauró el ajuste de datos móviles. La prueba fue con modo avión desactivado. Evidencia en `artifacts/demo-hotspot/`.
 - La conexión actual seguía como Pública y la comprobación HTTP pasó con las reglas existentes. Se creó y verificó con elevación la regla `ConectaServiciosDemoHotspot5143`, habilitada para TCP 5143 solo en perfil Privado, interfaz Wi-Fi, destino `10.96.232.58` y origen `10.96.232.229`. No se cambió el perfil de la red.
+- El despliegue Release de Visual Studio en el Xiaomi instaló paquetes divididos y Android abortó con `Invalid compressed assembly descriptor index 127`. La configuración local de Release para hotspot se ajustó para generar un solo APK ARM64. Se compiló con cero errores y advertencias, se desplegó mediante MSBuild de Visual Studio y se verificaron la coincidencia del SHA-256 del APK instalado y el arranque en frío en el teléfono.
 
 ### Compra directa y seguimiento de reservas
 
@@ -724,3 +732,28 @@ API y MAUI compilan con cero errores y advertencias (artifacts/compilacion-post-
 - Bienvenida queda con Exploración, Ingresar y Crear cuenta. La solicitud vive en «Mi cuenta y gestión» y requiere un cliente con sesión. La solicitud pendiente muestra fecha y bloquea otro envío. La rechazada muestra el motivo y la fecha de revisión. El selector del avatar consulta el permiso aprobado. El administrador revisa la cola desde «Mi cuenta y gestión → Administración».
 - Compilación de API, Windows y Android con cero errores y advertencias. En el Pixel 7 se probaron Bienvenida como invitado, solicitud pendiente, aprobación en otra sesión y cambio de modo con la sesión original. Desde la cola en el emulador se aprobaron y rechazaron solicitudes. El motivo mostrado coincide con la API. Un proxy temporal acortó la sesión en el cliente y confirmó que el envío vencido muestra el aviso y no crea una solicitud. Por HTTP se comprobaron 401 sin sesión, 403 en la cola con un cliente y 409 al reenviar como pendiente o rechazado. Capturas y registros en `artifacts/solicitudes-app/`.
 - Dos cuentas de rechazo reservadas para el ensayo quedaron sin solicitud en la base temporal. Lucía, Carlos y Rosa conservaron sus perfiles aprobados. La Demo principal sigue sin la migración 018. El proxy de caducidad se retiró tras la prueba.
+
+### Ensayo de solicitudes en ConectaServicios_Demo
+
+- Inventario previo confirmado con cuatro perfiles, `CuentaId` 1, 8, 11 y 12. Respaldo `COPY_ONLY` con `CHECKSUM` y `RESTORE VERIFYONLY` válido. Se aplicó 017 como dependencia de las aceptaciones y luego 018. Los cuatro perfiles quedaron aprobados y las dos restricciones de la 018 quedaron habilitadas y validadas. Ruta del respaldo y consultas en `artifacts/ensayo-dia4/`.
+- Lucía, Carlos y Rosa conservaron `esPrestador=true` y abrieron sus paneles en el Pixel 7. La nueva cuenta de ensayo 16 se registró, solicitó el perfil y la aprobó el administrador 6 desde la App. La cuenta activó modo vendedor, creó el negocio 5 con su primera sede y consultó Pedidos.
+- Al crear el negocio, el selector mantuvo la lista vacía incluso con «Actualizar». Volver a modo cliente y entrar de nuevo a vendedor permitió abrir el negocio. `GET /api/notificaciones` dio 500 por falta de `dbo.NotificacionCompra` de la 016. El paso de compra y pago no se ejecutó en este ensayo de prestadores. Sigue pendiente decidir el tag tras revisar estos hallazgos.
+
+### Diagnóstico de la 016 y recarga del panel vendedor
+
+- Se restauró un respaldo verificado de la Demo con 017 y 018 aplicadas y sin 016. En el clon, aprobar el pago de un pedido devolvió 500 por `Invalid object name 'dbo.NotificacionCompra'`. El pago quedó pendiente, sin eventos ni descuento de stock. Rechazar el pago de un pedido y aprobar el pago de una reserva de servicio devolvieron 200.
+- Con 016 aplicada solo al clon, la misma aprobación con el mismo `EventoId` devolvió 200. Repetirla conservó un evento, un descuento y dos notificaciones. El titular emitió el comprobante con 201 y el cliente lo consultó con 200. La Demo principal queda pendiente de aplicar 016. Evidencia en `artifacts/diagnostico-016/`.
+- El selector de negocios vuelve a consultar la API al regresar del formulario y al pulsar «Actualizar», usando el mecanismo de recarga de la pantalla existente. El cambio se limita a MAUI.
+
+### Cierre v1.1-exposicion — 2 de diciembre de 2026
+
+- Se aplicó 016 en `ConectaServicios_Demo` después de un respaldo fresco `COPY_ONLY` con `CHECKSUM` y `RESTORE VERIFYONLY` satisfactorio. Las migraciones 017 y 018 ya estaban aplicadas.
+- En la base principal, el pedido 8 y el pago 14 confirmaron aprobación 200, un evento, dos avisos visibles, un solo descuento de stock tras repetir el mismo `EventoId` y boleta `B001-1` emitida y consultada con 201/200. La reserva 12 y el pago 15 confirmaron aprobación 200, un evento y boleta `B001-2` con 201/200.
+- Los cuatro casos del cierre pasaron. Se publicó `v1.1-exposicion` y se comprobó en GitHub que apunta a `c20295a`. Ruta del respaldo, migración, prueba y tag en `artifacts/cierre-v11/`.
+
+- Android ya usa el icono propio de ConectaServicios. El manifiesto referencia las variantes normal y redonda que genera MAUI. Se verificó el APK instalado por SHA-256 y el icono visible en la información de la aplicación del Xiaomi (`artifacts/icono-android/icono-xiaomi.png`).
+
+### Ubicación en vivo en el mapa
+
+- Al abrir el mapa se solicita ubicación mientras la app está en uso. La primera posición centra el mapa y un punto verde con pulso se mueve con las actualizaciones. El mapa sigue disponible sin permiso. La escucha termina al salir del mapa o al pasar la app a segundo plano. Reutiliza las consultas de sedes y radios existentes.
+- API, Windows y Android compilaron en Debug con cero errores y advertencias. Android Release para el hotspot también compiló sin incidencias. En el Pixel 7 se probó el permiso denegado, el permiso concedido, el movimiento entre dos posiciones simuladas y la baja de los proveedores GPS y de red al salir del mapa. Capturas, registro y APK en `artifacts/mapa-en-vivo/`. Windows se verificó por compilación y el APK Release quedó sin instalar en el Xiaomi.
