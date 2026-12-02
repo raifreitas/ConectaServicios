@@ -14,5 +14,5 @@
       <uap:VisualElements DisplayName="ConectaServicios" Description="Reservas de servicios en Iquitos" Square150x150Logo="appicon.png" Square44x44Logo="appicon.png" BackgroundColor="transparent"/>
     </Application>
   </Applications>
-  <Capabilities><Capability Name="internetClient" /><rescap:Capability Name="runFullTrust" /></Capabilities>
+  <Capabilities><Capability Name="internetClient" /><rescap:Capability Name="runFullTrust" /><DeviceCapability Name="location" /></Capabilities>
 </Package>

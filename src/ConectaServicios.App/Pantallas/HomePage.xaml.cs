@@ -154,7 +154,7 @@ internal sealed partial class HomePage : ContentPage
     {
         if (navigating) return;
         navigating = true;
-        try { await Navigation.PushAsync(new MapaPage(api, CurrentCatalog.Query, nearbyLocation)); }
+        try { await Navigation.PushAsync(new MapaPage(api, CurrentCatalog.Query)); }
         catch (Exception ex) { Ui.Announce(status, $"No se pudo abrir el mapa. {ex.Message}", true); }
         finally { navigating = false; }
     }

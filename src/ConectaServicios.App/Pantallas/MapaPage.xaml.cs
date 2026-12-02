@@ -8,8 +8,13 @@ internal sealed partial class MapaPage : ContentPage
     private static readonly int?[] Radios = [null, 100, 500, 1000, 5000];
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly Lazy<Task<string>> Plantilla = new(LeerMapaAsync);
+    private static readonly SemaphoreSlim LocationListener = new(1);
     private readonly ApiClient api;
-    private readonly Location? location;
+    private Location? location;
+    private Location? pinsLocation;
+    private CancellationTokenSource? tracking;
+    private Window? trackingWindow;
+    private bool askedLocationPermission;
     private string search;
     private bool visible;
     private LimitesMapa? bounds;
@@ -19,11 +24,10 @@ internal sealed partial class MapaPage : ContentPage
     private CancellationTokenSource? sheetRequest;
     private bool openingBusiness;
 
-    internal MapaPage(ApiClient api, string search, Location? location)
+    internal MapaPage(ApiClient api, string search)
     {
         this.api = api;
         this.search = search;
-        this.location = location;
         InitializeComponent();
 #if ANDROID
         map.HandlerChanged += (_, _) =>
@@ -34,8 +38,8 @@ internal sealed partial class MapaPage : ContentPage
         };
 #endif
         radius.SelectedIndex = 0;
-        radius.IsVisible = location is not null;
-        locationStatus.Text = location is null ? "Iquitos · Sin ubicación" : "Mi ubicación activa";
+        radius.IsVisible = false;
+        locationStatus.Text = "Buscando tu ubicación…";
         filter.Text = search + " ×";
         filter.IsVisible = search.Length != 0;
         SemanticProperties.SetDescription(filter, "Quitar filtro " + search);
@@ -46,13 +50,19 @@ internal sealed partial class MapaPage : ContentPage
     {
         base.OnAppearing();
         visible = true;
+        trackingWindow = Window;
+        if (trackingWindow is not null)
+        {
+            trackingWindow.Stopped += WindowStopped;
+            trackingWindow.Resumed += WindowResumed;
+        }
+        StartTracking();
         if (map.Source is not null) return;
         try
         {
             var html = await Plantilla.Value;
             if (!visible) return;
-            var datos = location is null ? null : new { location.Latitude, location.Longitude };
-            map.Source = new HtmlWebViewSource { Html = html.Replace("/* ubicacion */", JsonSerializer.Serialize(datos, Json)) };
+            map.Source = new HtmlWebViewSource { Html = html };
         }
         catch (Exception ex) { Ui.Announce(status, ex.Message, true); }
     }
@@ -60,9 +70,151 @@ internal sealed partial class MapaPage : ContentPage
     protected override void OnDisappearing()
     {
         visible = false;
+        if (trackingWindow is not null)
+        {
+            trackingWindow.Stopped -= WindowStopped;
+            trackingWindow.Resumed -= WindowResumed;
+            trackingWindow = null;
+        }
+        StopTracking();
         pinsRequest?.Cancel();
         sheetRequest?.Cancel();
         base.OnDisappearing();
+    }
+
+    private void WindowStopped(object? sender, EventArgs e) => StopTracking();
+
+    private void WindowResumed(object? sender, EventArgs e)
+    {
+        if (visible) StartTracking();
+    }
+
+    private void StopTracking()
+    {
+        var session = tracking;
+        tracking = null;
+        session?.Cancel();
+        location = null;
+        pinsLocation = null;
+        radius.IsVisible = false;
+    }
+
+    private async void StartTracking()
+    {
+        if (tracking is not null) return;
+        using var session = new CancellationTokenSource();
+        tracking = session;
+        var ct = session.Token;
+        var geolocation = Geolocation.Default;
+        bool usingListener = false;
+        bool subscribed = false;
+
+        void LocationChanged(object? sender, GeolocationLocationChangedEventArgs e) =>
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (!ct.IsCancellationRequested) _ = UpdateLocationAsync(e.Location);
+            });
+
+        void ListeningFailed(object? sender, GeolocationListeningFailedEventArgs e) =>
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (ct.IsCancellationRequested) return;
+                _ = LocationUnavailableAsync("Ubicación interrumpida · Vuelve a abrir el mapa para reintentar");
+                session.Cancel();
+            });
+
+        try
+        {
+            locationStatus.Text = "Buscando tu ubicación…";
+            await RenderLocationAsync();
+            if (radius.SelectedIndex > 0) _ = LoadPinsAsync();
+            await LocationListener.WaitAsync(ct);
+            usingListener = true;
+            ct.ThrowIfCancellationRequested();
+            if (!geolocation.IsEnabled)
+            {
+                await LocationUnavailableAsync("Ubicación desactivada · Actívala en los ajustes del dispositivo");
+                return;
+            }
+            if (askedLocationPermission && await Permissions.CheckStatusAsync<Permissions.LocationWhenInUse>() != PermissionStatus.Granted)
+            {
+                ct.ThrowIfCancellationRequested();
+                await LocationUnavailableAsync("Ubicación sin permiso · Puedes habilitarla en Ajustes");
+                return;
+            }
+
+            askedLocationPermission = true;
+            geolocation.LocationChanged += LocationChanged;
+            geolocation.ListeningFailed += ListeningFailed;
+            subscribed = true;
+            var started = await geolocation.StartListeningForegroundAsync(new(GeolocationAccuracy.High, TimeSpan.FromSeconds(2)));
+            ct.ThrowIfCancellationRequested();
+            if (!started)
+            {
+                await LocationUnavailableAsync("Ubicación no disponible · Revisa el permiso en Ajustes");
+                return;
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(18), ct);
+            if (location is null && geolocation.IsListeningForeground)
+                locationStatus.Text = "Buscando señal de ubicación… Puedes explorar el mapa";
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (PermissionException) when (!ct.IsCancellationRequested)
+        { await LocationUnavailableAsync("Ubicación sin permiso · Puedes habilitarla en Ajustes"); }
+        catch (Exception)
+        {
+            if (!ct.IsCancellationRequested) await LocationUnavailableAsync("Ubicación no disponible en este dispositivo");
+        }
+        finally
+        {
+            try
+            {
+                if (subscribed)
+                {
+                    geolocation.LocationChanged -= LocationChanged;
+                    geolocation.ListeningFailed -= ListeningFailed;
+                    geolocation.StopListeningForeground();
+                }
+            }
+            finally
+            {
+                if (usingListener) LocationListener.Release();
+                if (ReferenceEquals(tracking, session)) tracking = null;
+            }
+        }
+    }
+
+    private async Task UpdateLocationAsync(Location current)
+    {
+        if (!visible) return;
+        bool reload = pinsLocation is null || (radius.SelectedIndex > 0 &&
+            Location.CalculateDistance(pinsLocation, current, DistanceUnits.Kilometers) >= 0.025);
+        location = current;
+        radius.IsVisible = true;
+        locationStatus.Text = current.Accuracy is > 0 and var accuracy ? $"Ubicación en vivo · ±{accuracy:0} m" : "Ubicación en vivo";
+        await RenderLocationAsync();
+        if (reload) await LoadPinsAsync();
+    }
+
+    private async Task LocationUnavailableAsync(string message)
+    {
+        bool hadLocation = location is not null;
+        location = null;
+        pinsLocation = null;
+        radius.IsVisible = false;
+        locationStatus.Text = message;
+        await RenderLocationAsync();
+        if (hadLocation) await LoadPinsAsync();
+    }
+
+    private async Task RenderLocationAsync()
+    {
+        if (!visible || bounds is null) return;
+        var data = location is { } position ? new { position.Latitude, position.Longitude } : null;
+        try { await map.EvaluateJavaScriptAsync($"mostrarUbicacion({JsonSerializer.Serialize(data, Json)})"); }
+        catch (Exception ex) { if (visible) Ui.Announce(status, ex.Message, true); }
     }
 
     protected override bool OnBackButtonPressed()
@@ -92,7 +244,9 @@ internal sealed partial class MapaPage : ContentPage
         {
             var area = new LimitesMapa(sur, oeste, norte, este);
             if (area == bounds) return;
+            bool firstView = bounds is null;
             bounds = area;
+            if (firstView && location is not null) await RenderLocationAsync();
             await LoadPinsAsync();
         }
     }
@@ -108,7 +262,8 @@ internal sealed partial class MapaPage : ContentPage
         pinsRequest = request;
         try
         {
-            var result = await api.MapBusinessesAsync(area, search, location, Radios[radius.SelectedIndex], request.Token);
+            pinsLocation = location;
+            var result = await api.MapBusinessesAsync(area, search, location, location is null ? null : Radios[radius.SelectedIndex], request.Token);
             request.Token.ThrowIfCancellationRequested();
             visibleSites.Clear();
             visibleSites.UnionWith(result.Sedes.Select(x => x.SedeId));

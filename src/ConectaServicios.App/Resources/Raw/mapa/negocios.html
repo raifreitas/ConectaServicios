@@ -20,6 +20,31 @@
       box-shadow: 0 1px 4px #17304294;
     }
     .pin-vinculado .pin-sede { background: #203d51; }
+    .marcador-ubicacion { pointer-events: none; }
+    .punto-ubicacion {
+      position: absolute;
+      inset: 0;
+      box-sizing: border-box;
+      background: #15803d;
+      border: 2px solid white;
+      border-radius: 50%;
+      box-shadow: 0 1px 4px #17304294;
+    }
+    .punto-ubicacion::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      border: 2px solid #15803d;
+      animation: pulso-ubicacion 1.6s ease-out infinite;
+    }
+    @keyframes pulso-ubicacion {
+      from { transform: scale(1); opacity: .75; }
+      to { transform: scale(2.5); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .punto-ubicacion::before { animation: none; }
+    }
     .pin-sede::after {
       content: "";
       display: block;
@@ -48,12 +73,10 @@
   <script>/* leaflet JS */
   </script>
   <script>
-    const ubicacion = /* ubicacion */;
     const iquitos = [-3.749322, -73.244409];
-    const punto = ubicacion ? [ubicacion.latitude, ubicacion.longitude] : null;
     const contenedor = document.getElementById('mapa');
     const mapa = L.map(contenedor, { minZoom: 3, maxBounds: [[-85, -179.99], [85, 179.99]] })
-      .setView(punto || iquitos, 14);
+      .setView(iquitos, 14);
     mapa.attributionControl.setPrefix(false);
 
     const aviso = document.getElementById('aviso');
@@ -64,16 +87,15 @@
     });
     mosaicos.on('tileload', () => { window.clearTimeout(espera); aviso.hidden = true; });
     mosaicos.addTo(mapa);
-    if (punto) {
-      const ubicacionPane = mapa.createPane('miUbicacion');
-      ubicacionPane.style.zIndex = 640;
-      ubicacionPane.style.pointerEvents = 'none';
-      L.circleMarker(punto, { pane: 'miUbicacion', interactive: false, radius: 7, color: '#fff', weight: 2,
-        fillColor: '#1265f7', fillOpacity: 1 }).addTo(mapa);
-    }
+    const ubicacionPane = mapa.createPane('miUbicacion');
+    ubicacionPane.style.zIndex = 640;
+    ubicacionPane.style.pointerEvents = 'none';
 
     const pines = L.layerGroup().addTo(mapa);
     let circulo = null;
+    let marcadorUbicacion = null;
+    let radioActual = null;
+    let centradoEnUbicacion = false;
     let solicitudVentana;
 
     function avisar(ruta) {
@@ -109,10 +131,37 @@
       return true;
     }
 
-    function mostrarRadio(radio) {
+    function mostrarUbicacion(ubicacion) {
+      if (!ubicacion) {
+        if (marcadorUbicacion) marcadorUbicacion.remove();
+        if (circulo) circulo.remove();
+        marcadorUbicacion = circulo = null;
+        return true;
+      }
+      const punto = [ubicacion.latitude, ubicacion.longitude];
+      if (marcadorUbicacion) {
+        marcadorUbicacion.setLatLng(punto);
+      } else {
+        const icono = L.divIcon({ className: 'marcador-ubicacion',
+          html: '<div class="punto-ubicacion" role="img" aria-label="Tu ubicación en vivo"></div>',
+          iconSize: [18, 18], iconAnchor: [9, 9] });
+        marcadorUbicacion = L.marker(punto, { pane: 'miUbicacion', icon: icono, interactive: false, keyboard: false }).addTo(mapa);
+      }
+      if (circulo) circulo.setLatLng(punto);
+      else if (radioActual) mostrarRadio(radioActual, false);
+      if (!centradoEnUbicacion) {
+        centradoEnUbicacion = true;
+        mapa.setView(punto, Math.max(mapa.getZoom(), 16), { animate: false });
+      }
+      return true;
+    }
+
+    function mostrarRadio(radio, encuadrar = true) {
+      radioActual = radio;
       if (circulo) circulo.remove();
-      circulo = radio && punto ? L.circle(punto, { radius: radio, color: '#1265f7', fillOpacity: 0.11 }).addTo(mapa) : null;
-      if (circulo) mapa.fitBounds(circulo.getBounds(), { padding: [18, 18], maxZoom: 18, animate: false });
+      circulo = radio && marcadorUbicacion ? L.circle(marcadorUbicacion.getLatLng(),
+        { radius: radio, color: '#15803d', fillOpacity: 0.11, interactive: false }).addTo(mapa) : null;
+      if (circulo && encuadrar) mapa.fitBounds(circulo.getBounds(), { padding: [18, 18], maxZoom: 18, animate: false });
       return true;
     }
 
